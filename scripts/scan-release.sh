@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Fetches the binaries of a published release, checks them against the hashes
 # recorded in release-hashes.txt and scans them for known vulnerabilities with
-# govulncheck in binary mode (issue #126).
+# govulncheck in binary mode (lhm-streamdeck #121, hwinfo-streamdeck #126).
 #
-# Usage: scripts/scan-release.sh [--out <dir>] [<tag>]
+# Usage: scripts/scan-release.sh [--out <dir>] [--only windows|linux] [<tag>]
 #   <tag>        release to scan; default: the latest release of the repository
-#   --out <dir>  keep hwinfo.exe and hwinfo-bridge.exe of that release in <dir>
+#   --out <dir>  keep the binaries of that release in <dir>, the Linux ones
+#                under <dir>/linux
+#   --only <kind>  check and scan only the Windows or only the Linux binaries
 #
 # Exit status: 0 clean, 3 known vulnerabilities found, 1 anything else
 # (download failed, hash unknown or different, scanner failed). Only 0 means
@@ -21,13 +23,32 @@ set -euo pipefail
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo="${RELEASE_REPO:-moeilijk/hwinfo-streamdeck}"
 hashes_file="${HASHES_FILE:-$root_dir/release-hashes.txt}"
-binaries=(hwinfo.exe hwinfo-bridge.exe)
+plugin_dir="com.moeilijk.hwinfo.sdPlugin"
+# The binaries of a release, as "<name in release-hashes.txt>:<file in the
+# package>:<which package>[:optional]". A release has a Windows package and,
+# since the Linux build exists, a Linux package with "-linux" in its name.
+# Releases before that have only the first; the Linux entries are then
+# skipped. A binary marked optional was added to the package in a later
+# release: a package without it is not an error.
+binaries=(
+  "hwinfo.exe:hwinfo.exe:windows"
+  "hwinfo-bridge.exe:hwinfo-bridge.exe:windows"
+)
 
 out=""
 tag=""
+only=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out) out="$2"; shift 2 ;;
+    --only)
+      only="$2"
+      if [[ "$only" != "windows" && "$only" != "linux" ]]; then
+        echo "scan-release: --only takes windows or linux" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
     -*) echo "scan-release: unknown option $1" >&2; exit 1 ;;
     *) tag="$1"; shift ;;
   esac
@@ -58,38 +79,62 @@ if ! gh release download "$tag" --repo "$repo" --pattern '*.streamDeckPlugin' --
   echo "scan-release: could not download the $tag release asset from $repo" >&2
   exit 1
 fi
-package="$(find "$work" -name '*.streamDeckPlugin' | head -n 1)"
-if [[ -z "$package" ]]; then
-  echo "scan-release: release $tag has no .streamDeckPlugin asset" >&2
+windows_package="$(find "$work" -name '*.streamDeckPlugin' ! -name '*-linux*' | head -n 1)"
+linux_package="$(find "$work" -name '*-linux*.streamDeckPlugin' | head -n 1)"
+if [[ -z "$windows_package" ]]; then
+  echo "scan-release: release $tag has no Windows .streamDeckPlugin asset" >&2
   exit 1
 fi
 
 echo "release: $tag ($repo)"
-for bin in "${binaries[@]}"; do
-  if ! unzip -p "$package" "com.moeilijk.hwinfo.sdPlugin/$bin" > "$work/$bin" || [[ ! -s "$work/$bin" ]]; then
-    echo "scan-release: $bin not found in the $tag release asset" >&2
+scanned=()
+for entry in "${binaries[@]}"; do
+  IFS=: read -r name file kind optional <<< "$entry"
+  if [[ -n "$only" && "$kind" != "$only" ]]; then
+    continue
+  fi
+  package="$windows_package"
+  if [[ "$kind" == "linux" ]]; then
+    if [[ -z "$linux_package" ]]; then
+      continue
+    fi
+    package="$linux_package"
+  fi
+  mkdir -p "$(dirname "$work/bin/$name")"
+  if ! unzip -p "$package" "$plugin_dir/$file" > "$work/bin/$name" 2>/dev/null || [[ ! -s "$work/bin/$name" ]]; then
+    if [[ "$optional" == "optional" ]]; then
+      rm -f "$work/bin/$name"
+      continue
+    fi
+    echo "scan-release: $file not found in the $tag $kind package" >&2
     exit 1
   fi
-  got="$(sha256sum "$work/$bin" | cut -d' ' -f1)"
-  want="$(awk -v key="$tag/$bin" '$2 == key { print $1 }' "$hashes_file" 2>/dev/null | head -n 1)"
+  got="$(sha256sum "$work/bin/$name" | cut -d' ' -f1)"
+  want="$(awk -v key="$tag/$name" '$2 == key { print $1 }' "$hashes_file" 2>/dev/null | head -n 1)"
   if [[ -z "$want" ]]; then
-    echo "scan-release: no recorded hash for $tag/$bin in ${hashes_file#"$root_dir"/}" >&2
+    echo "scan-release: no recorded hash for $tag/$name in ${hashes_file#"$root_dir"/}" >&2
     echo "  Without it the download cannot be told apart from a replaced asset." >&2
     exit 1
   fi
   if [[ "$got" != "$want" ]]; then
-    echo "scan-release: $tag/$bin does not match its recorded hash" >&2
+    echo "scan-release: $tag/$name does not match its recorded hash" >&2
     echo "  recorded:   $want" >&2
     echo "  downloaded: $got" >&2
     exit 1
   fi
-  echo "  $bin $got (matches the recorded hash)"
+  echo "  $name $got (matches the recorded hash)"
+  scanned+=("$name")
 done
 
+if [[ ${#scanned[@]} -eq 0 ]]; then
+  echo "scan-release: release $tag has no binaries to check" >&2
+  exit 1
+fi
+
 vulnerable=0
-for bin in "${binaries[@]}"; do
+for bin in "${scanned[@]}"; do
   set +e
-  report="$("${scanner[@]}" -mode=binary "$work/$bin" 2>&1)"
+  report="$("${scanner[@]}" -mode=binary "$work/bin/$bin" 2>&1)"
   status=$?
   set -e
   case "$status" in
@@ -111,8 +156,9 @@ done
 
 if [[ -n "$out" ]]; then
   mkdir -p "$out"
-  for bin in "${binaries[@]}"; do
-    cp "$work/$bin" "$out/$bin"
+  for bin in "${scanned[@]}"; do
+    mkdir -p "$(dirname "$out/$bin")"
+    cp "$work/bin/$bin" "$out/$bin"
   done
 fi
 
