@@ -3,7 +3,7 @@
 # hwinfo-streamdeck #126).
 #
 # Clones HEAD into two different directories, adds a commit that does not
-# touch any Go input to one of them, builds hwinfo.exe and hwinfo-bridge.exe
+# touch any Go input to one of them, builds the two Windows binaries
 # in both with the Makefile's build flags, and fails when the bytes differ.
 # That covers both things a release relies on: the binaries do not depend on
 # the build path, and not on the commit they are built from.
@@ -13,6 +13,7 @@
 # them on the make command line, where they are visible and reach this script
 # through MAKEFLAGS: make reproducible GOBUILDFLAGS=
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/product.env"
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 flags="$(make -s -C "$root_dir" --eval='print-flags: ; @echo $(GOBUILDFLAGS)' print-flags)"
@@ -38,9 +39,9 @@ build() {
   (
     cd "$src"
     # shellcheck disable=SC2086
-    GOOS=windows GOARCH=amd64 go build $flags -o "$out/hwinfo.exe" ./cmd/hwinfo_streamdeck_plugin
+    GOOS=windows GOARCH=amd64 go build $flags -o "$out/$PRODUCT_BIN.exe" "./cmd/${PRODUCT_BIN}_streamdeck_plugin"
     # shellcheck disable=SC2086
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="$cc" go build $flags -o "$out/hwinfo-bridge.exe" ./cmd/hwinfo-bridge
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="$cc" go build $flags -o "$out/$PRODUCT_BIN-bridge.exe" "./cmd/$PRODUCT_BIN-bridge"
   )
 }
 
@@ -49,7 +50,7 @@ build "$work/one/src" "$work/one"
 build "$work/two/nested/deeper/src" "$work/two"
 
 status=0
-for bin in hwinfo.exe hwinfo-bridge.exe; do
+for bin in "$PRODUCT_BIN.exe" "$PRODUCT_BIN-bridge.exe"; do
   one="$(sha256sum "$work/one/$bin" | cut -d' ' -f1)"
   two="$(sha256sum "$work/two/$bin" | cut -d' ' -f1)"
   if [[ "$one" == "$two" ]]; then

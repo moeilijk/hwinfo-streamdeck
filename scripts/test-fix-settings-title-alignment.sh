@@ -5,6 +5,7 @@
 # other actions and an already migrated state alone.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$HERE/product.env"
 
 if command -v pwsh >/dev/null 2>&1; then
   ps=(pwsh -NoProfile -File)
@@ -21,16 +22,16 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/empty.sdProfile" "$work/partial.sdProfile" "$work/done.sdProfile"
 
 # Empty state on the Settings tile, next to an action of another kind.
-cat > "$work/empty.sdProfile/manifest.json" <<'JSON'
-{"Controllers":[{"Actions":{"2,0":{"Name":"HWiNFO Settings","Settings":{"title":"Refresh Rate"},"State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.settings"},"0,0":{"Name":"Reading","State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.reading"}}}]}
+cat > "$work/empty.sdProfile/manifest.json" <<JSON
+{"Controllers":[{"Actions":{"2,0":{"Name":"Settings","Settings":{"title":"Refresh Rate"},"State":0,"States":[{}],"UUID":"$PRODUCT_ID.settings"},"0,0":{"Name":"Reading","State":0,"States":[{}],"UUID":"$PRODUCT_ID.reading"}}}]}
 JSON
 # State that already has the properties, with other values.
-cat > "$work/partial.sdProfile/manifest.json" <<'JSON'
-{"Controllers":[{"Actions":{"1,1":{"State":0,"States":[{"TitleAlignment":"middle","FontSize":12,"Title":"","ShowTitle":true}],"UUID":"com.moeilijk.hwinfo.settings"}}}]}
+cat > "$work/partial.sdProfile/manifest.json" <<JSON
+{"Controllers":[{"Actions":{"1,1":{"State":0,"States":[{"TitleAlignment":"middle","FontSize":12,"Title":"","ShowTitle":true}],"UUID":"$PRODUCT_ID.settings"}}}]}
 JSON
 # Already migrated: must not be rewritten.
-cat > "$work/done.sdProfile/manifest.json" <<'JSON'
-{"Controllers":[{"Actions":{"1,1":{"State":0,"States":[{"TitleAlignment":"top","FontSize":9,"Title":"Refresh Rate","ShowTitle":false}],"UUID":"com.moeilijk.hwinfo.settings"}}}]}
+cat > "$work/done.sdProfile/manifest.json" <<JSON
+{"Controllers":[{"Actions":{"1,1":{"State":0,"States":[{"TitleAlignment":"top","FontSize":9,"Title":"Refresh Rate","ShowTitle":false}],"UUID":"$PRODUCT_ID.settings"}}}]}
 JSON
 done_before=$(cat "$work/done.sdProfile/manifest.json")
 

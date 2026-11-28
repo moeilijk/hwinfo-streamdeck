@@ -9,6 +9,7 @@
 
 const fs = require("fs");
 const vm = require("vm");
+const PRODUCT = require("./product-env");
 
 function assert(condition, msg) {
   if (!condition) {
@@ -37,9 +38,9 @@ function loadSandbox() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   // Same order as derived_pi.html: pi_utils.js first.
-  vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/pi_utils.js", "utf8"), sandbox);
-  vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/derived_pi.js", "utf8"), sandbox);
-  vm.runInContext("websocket = { readyState: 1, send: function (m) { __sent.push(JSON.parse(m)); } }; uuid = 'ctx-derived'; actionInfo = { action: 'com.moeilijk.hwinfo.derived' };", Object.assign(sandbox, { __sent: sent }));
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/pi_utils.js", "utf8"), sandbox);
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/derived_pi.js", "utf8"), sandbox);
+  vm.runInContext("websocket = { readyState: 1, send: function (m) { __sent.push(JSON.parse(m)); } }; uuid = 'ctx-derived'; actionInfo = { action: " + JSON.stringify(PRODUCT.action("derived")) + " };", Object.assign(sandbox, { __sent: sent }));
   return { sandbox, sent, select, elements };
 }
 

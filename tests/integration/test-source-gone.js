@@ -14,10 +14,11 @@ const {
   createSlot, deleteSlot,
   mockSet, mockReset,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const READING_ACTION   = 'com.moeilijk.hwinfo.reading';
-const COMPOSITE_ACTION = 'com.moeilijk.hwinfo.composite';
-const DERIVED_ACTION   = 'com.moeilijk.hwinfo.derived';
+const READING_ACTION   = PRODUCT.action("reading");
+const COMPOSITE_ACTION = PRODUCT.action("composite");
+const DERIVED_ACTION   = PRODUCT.action("derived");
 const KEY_READING   = 27;
 const KEY_COMPOSITE = 28;
 const KEY_DERIVED   = 29;

@@ -9,8 +9,9 @@ const {
   createSlot, deleteSlot,
   mockReset, readGlobalSettings,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const SETTINGS_ACTION = 'com.moeilijk.hwinfo.settings';
+const SETTINGS_ACTION = PRODUCT.action("settings");
 const KEY_SETTINGS = 5;
 
 async function run() {

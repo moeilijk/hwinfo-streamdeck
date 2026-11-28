@@ -13,9 +13,10 @@ const {
   mockSet, mockReset,
   getTileSettings, readGlobalSettings,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const SETTINGS_ACTION  = 'com.moeilijk.hwinfo.settings';
-const READING_ACTION   = 'com.moeilijk.hwinfo.reading';
+const SETTINGS_ACTION  = PRODUCT.action("settings");
+const READING_ACTION   = PRODUCT.action("reading");
 const POLL_MS          = 1000;   // default plugin poll interval
 const DWELL_MS         = 1000;   // default threshold dwell
 const COOLDOWN_MS      = 5000;   // default threshold cooldown
@@ -285,7 +286,7 @@ async function run() {
   }
 
   // ── TEST 5: PI visibility — global appears in PI for matching type ──────────
-  // Regression: PI was showing "None match" because it compared LHM type string
+  // Regression: PI was showing "None match" because it compared the source's type string
   // ("Temperature") against the stored ReadingType short form ("Temp").
   console.log('\n[test 5] PI visibility: global with readingType="Temp" visible on Temp tile');
 

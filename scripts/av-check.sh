@@ -20,7 +20,7 @@
 #
 # Usage: scripts/av-check.sh [--upload] [--reanalyze] [--offline] [--update] [package]
 #        scripts/av-check.sh --list-files [package]
-#   package      defaults to the newest build/com.moeilijk.hwinfo-*.streamDeckPlugin
+#   package      defaults to the newest build/<plugin id>-*.streamDeckPlugin
 #   --upload     allow submitting unknown files to the online services
 #   --reanalyze  ask VirusTotal to rescan files it already knows (no upload)
 #   --offline    skip the online services
@@ -28,6 +28,7 @@
 #   --list-files only print the files that would be scanned, one per line
 # Exit: 0 clean, 10 at least one detection, 1 a scan could not be completed.
 set -uo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/product.env"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
@@ -52,7 +53,7 @@ done
 
 pkg="${1:-}"
 if [ -z "$pkg" ]; then
-  pkg=$(ls -t "$ROOT"/build/com.moeilijk.hwinfo-*.streamDeckPlugin 2>/dev/null | head -1)
+  pkg=$(ls -t "$ROOT"/build/"$PRODUCT_ID"-*.streamDeckPlugin 2>/dev/null | head -1)
   [ -n "$pkg" ] || { echo "no package in build/; run make release or pass a path" >&2; exit 1; }
 fi
 [ -r "$pkg" ] || { echo "cannot read package: $pkg" >&2; exit 1; }

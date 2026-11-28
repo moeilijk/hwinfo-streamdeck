@@ -11,10 +11,11 @@ const {
   mockSet, mockReset,
   getDerivedTileSettings, getTileSettings, readGlobalSettings,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const SETTINGS_ACTION = 'com.moeilijk.hwinfo.settings';
-const DERIVED_ACTION  = 'com.moeilijk.hwinfo.derived';
-const READING_ACTION  = 'com.moeilijk.hwinfo.reading';
+const SETTINGS_ACTION = PRODUCT.action("settings");
+const DERIVED_ACTION  = PRODUCT.action("derived");
+const READING_ACTION  = PRODUCT.action("reading");
 const POLL_MS         = 1000;
 const DWELL_MS        = 1000;
 const COOLDOWN_MS     = 5000;

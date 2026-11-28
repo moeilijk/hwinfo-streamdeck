@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/product.env"
 
-python3 - <<'PY'
+PRODUCT_ID="$PRODUCT_ID" python3 - <<'PY'
+import os
 import pathlib
 import re
 import sys
 
-path = pathlib.Path("com.moeilijk.hwinfo.sdPlugin/manifest.json")
+path = pathlib.Path(os.environ["PRODUCT_ID"] + ".sdPlugin/manifest.json")
 state_path = pathlib.Path(".last_patch")
 text = path.read_text()
 pattern = r'"Version"\s*:\s*"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)\.(?P<build>\d+)"'

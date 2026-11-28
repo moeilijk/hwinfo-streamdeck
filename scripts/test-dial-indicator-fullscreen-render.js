@@ -15,9 +15,10 @@
 const fs = require("fs");
 const path = require("path");
 const assert = require("assert");
+const PRODUCT = require("./product-env");
 
 const repoRoot = path.resolve(__dirname, "..");
-const sdpiDir = path.join(repoRoot, "com.moeilijk.hwinfo.sdPlugin");
+const sdpiDir = path.join(repoRoot, PRODUCT.pluginDir);
 
 function loadJsdom() {
   for (const c of ["jsdom", path.resolve(repoRoot, "node_modules/jsdom"), path.resolve(repoRoot, "../DeckBridge/node_modules/jsdom")]) {

@@ -14,8 +14,9 @@ const {
   createSlot, deleteSlot, getSlotSettings,
   mockReset,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const READING_ACTION = 'com.moeilijk.hwinfo.reading';
+const READING_ACTION = PRODUCT.action("reading");
 const KEY_REMOTE = 9;
 const KEY_LOCAL = 10;
 const MOCK_PORT = process.env.MOCK_CONTROL_PORT || 9999;

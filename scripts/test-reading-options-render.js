@@ -14,9 +14,10 @@
 
 const fs = require("fs");
 const path = require("path");
+const PRODUCT = require("./product-env");
 
 const repoRoot = path.resolve(__dirname, "..");
-const sdpiDir = path.join(repoRoot, "com.moeilijk.hwinfo.sdPlugin");
+const sdpiDir = path.join(repoRoot, PRODUCT.pluginDir);
 
 function loadJsdom() {
   for (const c of ["jsdom", path.resolve(repoRoot, "node_modules/jsdom"), path.resolve(repoRoot, "../DeckBridge/node_modules/jsdom")]) {
@@ -63,7 +64,7 @@ function bootPi() {
   win.eval(read("pi_utils.js"));
   win.eval(read("index_pi.js"));
   const sent = [];
-  win.eval("uuid = 'ctx-reading'; actionInfo = { action: 'com.moeilijk.hwinfo.reading' };");
+  win.eval("uuid = 'ctx-reading'; actionInfo = { action: " + JSON.stringify(PRODUCT.action("reading")) + " };");
   win.__sent = sent;
   win.eval("websocket = { readyState: 1, send: function (m) { window.__sent.push(JSON.parse(m)); } };");
   return { win, sent };
@@ -260,7 +261,7 @@ check(/leave the unit out of the format/i.test(doc.getElementById("format").pare
     "ctx-live",
     "registerPropertyInspector",
     JSON.stringify({ colors: { highlightColor: "#0078ffff" } }),
-    JSON.stringify({ action: "com.moeilijk.hwinfo.reading" })
+    JSON.stringify({ action: PRODUCT.action("reading") })
   );
   const row = live.document.getElementById("resetMinMaxOnPressRow");
   const stroke = live.document.getElementById("textStroke");

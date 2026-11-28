@@ -3,6 +3,7 @@
 // full DeckBridge daemon. Usage: node dial-harness.js <pluginBinary> <companionUrl>
 const { WebSocketServer } = require('ws')
 const { spawn } = require('child_process')
+const PRODUCT = require("./product-env");
 
 const pluginBin = process.argv[2]
 const companionUrl = process.argv[3] || 'http://127.0.0.1:8085/data.json'
@@ -13,7 +14,7 @@ const port = m ? parseInt(m[2], 10) : 8085
 const PORT = 38123
 const PLUGIN_UUID = 'harness-plugin'
 const DIAL_CTX = 'dial-ctx-0'
-const DIAL_ACTION = 'com.moeilijk.hwinfo.dial'
+const DIAL_ACTION = PRODUCT.action("dial")
 const DEVICE = 'harness-plus-0'
 
 const globalSettings = {

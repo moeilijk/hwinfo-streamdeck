@@ -10,16 +10,17 @@
 # could not run), 2 the release predates the pinned build environment and
 # cannot be rebuilt this way.
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/product.env"
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 hashes_file="${HASHES_FILE:-$root_dir/release-hashes.txt}"
-binaries=(hwinfo.exe hwinfo-bridge.exe)
+binaries=("$PRODUCT_BIN.exe" "$PRODUCT_BIN-bridge.exe")
 
 tag="${1:-$(git -C "$root_dir" describe --tags --abbrev=0 --match 'v*')}"
 
 recorded() { awk -v key="$tag/$1" '$2 == key { print $1 }' "$hashes_file" | head -n 1; }
-built="$(awk -v key="$tag/hwinfo.exe" '$2 == key { sub(/^built:/, "", $3); print $3 }' "$hashes_file" | head -n 1)"
-if [[ -z "$(recorded hwinfo.exe)" || -z "$built" ]]; then
+built="$(awk -v key="$tag/$PRODUCT_BIN.exe" '$2 == key { sub(/^built:/, "", $3); print $3 }' "$hashes_file" | head -n 1)"
+if [[ -z "$(recorded "$PRODUCT_BIN.exe")" || -z "$built" ]]; then
   echo "verify-release: $tag is not in ${hashes_file#"$root_dir"/}" >&2
   exit 1
 fi

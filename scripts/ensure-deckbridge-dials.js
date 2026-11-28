@@ -15,9 +15,10 @@ const path = require("path");
 const repoRoot = path.resolve(__dirname, "..");
 const H = require(path.join(repoRoot, "tests/integration/helpers.js"));
 const WebSocket = require(path.resolve(repoRoot, "../DeckBridge/node_modules/ws"));
+const PRODUCT = require("./product-env");
 
 const DEVICE = "deckbridge-plus-0";
-const ACTION = "com.moeilijk.hwinfo.dial";
+const ACTION = PRODUCT.action("dial");
 const EMPTY_DIAL = 1000;
 const PAGES_DIAL = 1001;
 const WANT_PAGES = 3;
@@ -46,7 +47,7 @@ const pagesOf = (slot) => ((slot && slot.settings && slot.settings.pages) || [])
 async function ensureSlot(piPort, keyIndex) {
   let slot = dialAt(await getState(piPort), keyIndex);
   if (slot) return slot;
-  const state = await H.httpPost(piPort, "/api/slots", { deviceId: DEVICE, keyIndex, pluginId: "com.moeilijk.hwinfo", actionId: ACTION });
+  const state = await H.httpPost(piPort, "/api/slots", { deviceId: DEVICE, keyIndex, pluginId: PRODUCT.id, actionId: ACTION });
   slot = dialAt(state, keyIndex);
   if (!slot) throw new Error(`dial slot ${keyIndex} was not created: ${JSON.stringify(state).slice(0, 200)}`);
   console.log(`dials: created dial ${keyIndex - 1000} on ${DEVICE}`);

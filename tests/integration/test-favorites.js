@@ -9,9 +9,10 @@ const {
   createSlot, deleteSlot,
   mockReset, readGlobalSettings,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const SETTINGS_ACTION = 'com.moeilijk.hwinfo.settings';
-const READING_ACTION  = 'com.moeilijk.hwinfo.reading';
+const SETTINGS_ACTION = PRODUCT.action("settings");
+const READING_ACTION  = PRODUCT.action("reading");
 const KEY_SETTINGS = 8;  // settings tile for favorite removal
 const KEY_TILE_A   = 6;  // tile we save the favorite from
 const KEY_TILE_B   = 7;  // tile we apply the favorite to

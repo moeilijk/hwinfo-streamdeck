@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Tests for the action names in manifest.json (lhm-streamdeck #80).
+"""Tests for the action names in manifest.json (issue #80).
 
 Elgato's naming guideline wants action names to describe their functionality
 and stay concise; the Stream Deck action list already shows the plugin
-category above its actions, so a "HWiNFO " prefix would only repeat it.
+category above its actions, so a prefix with the short product name only
+repeated it.
 
-Fails on any action carrying that prefix, and whenever a
+Fails (before the fix) on any action carrying that prefix, and whenever a
 property inspector page's <title> drifts away from its action name.
 """
 import json
@@ -17,17 +18,22 @@ sys.dont_write_bytecode = True  # keep scripts/__pycache__ out of the tree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-SDPLUGINDIR = os.path.join(REPO, "com.moeilijk.hwinfo.sdPlugin")
+sys.path.insert(0, HERE)
+from product_env import PRODUCT, PLUGIN_DIR  # noqa: E402
+
+PID = PRODUCT["PRODUCT_ID"]
+PREFIX = PRODUCT["PRODUCT_SHORT"] + " "
+SDPLUGINDIR = os.path.join(REPO, PLUGIN_DIR)
 MANIFEST = os.path.join(SDPLUGINDIR, "manifest.json")
 
 # The reading action keeps the plugin name (it is the plugin's primary tile);
 # every other action is named after what it does.
 EXPECTED_NAMES = {
-    "com.moeilijk.hwinfo.reading": "HWiNFO",
-    "com.moeilijk.hwinfo.composite": "Composite Dashboard",
-    "com.moeilijk.hwinfo.derived": "Derived Metric",
-    "com.moeilijk.hwinfo.dial": "Dial Carousel",
-    "com.moeilijk.hwinfo.settings": "Settings",
+    PID + ".reading": PRODUCT["PRODUCT_NAME"],
+    PID + ".composite": "Composite Dashboard",
+    PID + ".derived": "Derived Metric",
+    PID + ".dial": "Dial Carousel",
+    PID + ".settings": "Settings",
 }
 
 failures = []
@@ -48,7 +54,7 @@ actions = manifest["Actions"]
 by_uuid = {a["UUID"]: a for a in actions}
 
 # 1. The UUIDs are the identity of existing tiles and profiles: renaming must
-#    never touch them.
+#    never touch them (issue #80).
 check(
     "action UUIDs unchanged",
     set(by_uuid) == set(EXPECTED_NAMES),
@@ -58,7 +64,7 @@ check(
 # 2. No action repeats the plugin name as a prefix.
 for action in actions:
     uuid, name = action["UUID"], action["Name"]
-    check(f"{uuid}: no 'HWiNFO ' prefix", not name.startswith("HWiNFO "), repr(name))
+    check(f"{uuid}: no {PREFIX!r} prefix", not name.startswith(PREFIX), repr(name))
     check(f"{uuid}: name is {EXPECTED_NAMES.get(uuid)!r}", name == EXPECTED_NAMES.get(uuid), repr(name))
 
 # 3. Each property inspector page's <title> matches its action name.

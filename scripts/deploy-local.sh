@@ -2,7 +2,8 @@
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-plugin_dir="$root_dir/com.moeilijk.hwinfo.sdPlugin"
+source "$root_dir/scripts/product.env"
+plugin_dir="$root_dir/$PRODUCT_ID.sdPlugin"
 
 win_user="${WIN_USER:-}"
 if [[ -z "$win_user" ]]; then
@@ -13,25 +14,25 @@ if [[ -z "$win_user" ]]; then
   exit 1
 fi
 
-win_plugin_dir="/mnt/c/Users/$win_user/AppData/Roaming/Elgato/StreamDeck/Plugins/com.moeilijk.hwinfo.sdPlugin"
-if [[ "$win_plugin_dir" != /mnt/c/Users/*/AppData/Roaming/Elgato/StreamDeck/Plugins/com.moeilijk.hwinfo.sdPlugin ]]; then
+win_plugin_dir="/mnt/c/Users/$win_user/AppData/Roaming/Elgato/StreamDeck/Plugins/$PRODUCT_ID.sdPlugin"
+if [[ "$win_plugin_dir" != /mnt/c/Users/*/AppData/Roaming/Elgato/StreamDeck/Plugins/"$PRODUCT_ID".sdPlugin ]]; then
   echo "Unsafe target path: $win_plugin_dir" >&2
   exit 1
 fi
 
-echo "build: $plugin_dir/hwinfo.exe"
+echo "build: $plugin_dir/$PRODUCT_BIN.exe"
 (
   cd "$root_dir"
   # Same flags as the Makefile, so the hardware test runs the bytes a release ships.
-  GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -o "$plugin_dir/hwinfo.exe" ./cmd/hwinfo_streamdeck_plugin
-  GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="${WINCC:-x86_64-w64-mingw32-gcc}" go build -trimpath -buildvcs=false -o "$plugin_dir/hwinfo-bridge.exe" ./cmd/hwinfo-bridge
+  GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -o "$plugin_dir/$PRODUCT_BIN.exe" "./cmd/${PRODUCT_BIN}_streamdeck_plugin"
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="${WINCC:-x86_64-w64-mingw32-gcc}" go build -trimpath -buildvcs=false -o "$plugin_dir/$PRODUCT_BIN-bridge.exe" "./cmd/$PRODUCT_BIN-bridge"
   # Linux binaries only exist for the DeckBridge test harness — keep them out
   # of the Windows deploy.
-  rm -f "$plugin_dir/hwinfo" "$plugin_dir/mock-bridge"
+  rm -f "$plugin_dir/$PRODUCT_BIN" "$plugin_dir/mock-bridge"
 )
 
 echo "kill: Stream Deck + plugin processes"
-powershell.exe -NoProfile -Command "Get-Process StreamDeck,hwinfo,hwinfo-bridge -ErrorAction SilentlyContinue | Stop-Process -Force" >/dev/null 2>&1 || true
+powershell.exe -NoProfile -Command "Get-Process StreamDeck,$PRODUCT_BIN,$PRODUCT_BIN-bridge -ErrorAction SilentlyContinue | Stop-Process -Force" >/dev/null 2>&1 || true
 
 echo "clean: $win_plugin_dir"
 for _ in 1 2 3 4 5; do

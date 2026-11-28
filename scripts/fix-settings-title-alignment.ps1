@@ -18,6 +18,9 @@ if (-not (Test-Path -LiteralPath $profilesRoot)) {
     exit 0
 }
 
+$productId = (Get-Content (Join-Path $PSScriptRoot "product.env") | Where-Object { $_ -match '^PRODUCT_ID=' }) -replace '^PRODUCT_ID=', ''
+$settingsAction = "$productId.settings"
+
 # Sets a state value and reports whether it changed. Stream Deck stores a state
 # that was never edited as an empty object, so the property may not exist yet.
 function Set-StateValue($state, [string]$name, $value) {
@@ -57,7 +60,7 @@ Get-ChildItem -LiteralPath $profilesRoot -Recurse -Filter manifest.json -File | 
                 if ($null -eq $action) {
                     continue
                 }
-                if ($action.UUID -ne "com.moeilijk.hwinfo.settings") {
+                if ($action.UUID -ne $settingsAction) {
                     continue
                 }
                 if ($null -eq $action.States) {

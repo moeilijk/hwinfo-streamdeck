@@ -5,27 +5,28 @@ root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # The live tests below use the running emulator, which is shared with other
 # projects: keep it from being restarted or stopped under them.
+source "$root_dir/scripts/product.env"
 source "$root_dir/scripts/deckbridge-lock.sh"
 deckbridge_lock shared
 cd "$root_dir"
 
 echo "check: settings_pi.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/settings_pi.js
+node --check "$PRODUCT_ID.sdPlugin"/settings_pi.js
 
 echo "check: pi_utils.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/pi_utils.js
+node --check "$PRODUCT_ID.sdPlugin"/pi_utils.js
 
 echo "check: index_pi.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/index_pi.js
+node --check "$PRODUCT_ID.sdPlugin"/index_pi.js
 
 echo "check: composite_pi.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/composite_pi.js
+node --check "$PRODUCT_ID.sdPlugin"/composite_pi.js
 
 echo "check: derived_pi.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/derived_pi.js
+node --check "$PRODUCT_ID.sdPlugin"/derived_pi.js
 
 echo "check: dial_pi.js syntax"
-node --check com.moeilijk.hwinfo.sdPlugin/dial_pi.js
+node --check "$PRODUCT_ID.sdPlugin"/dial_pi.js
 
 echo "test: settings PI functional script"
 node scripts/test-settings-pi.js
@@ -79,17 +80,19 @@ fi
 # On WSL the interop layer can execute Windows test binaries, so we test the
 # real GOOS=windows build. Elsewhere (CI on plain Linux) run the same packages
 # with the host GOOS; the windows compile itself is covered by the build step.
-if [ -f /proc/sys/fs/binfmt_misc/WSLInterop ]; then
+# The interop entry is named WSLInterop, or WSLInterop-late when systemd
+# registers it.
+if [ -f /proc/sys/fs/binfmt_misc/WSLInterop ] || [ -f /proc/sys/fs/binfmt_misc/WSLInterop-late ]; then
   echo "  (windows via WSL interop)"
   GOOS=windows GOARCH=amd64 GOCACHE=/tmp/go-build go test \
-    ./cmd/hwinfo_streamdeck_plugin \
+    "./cmd/${PRODUCT_BIN}_streamdeck_plugin" \
     ./internal/app/hwinfostreamdeckplugin \
     ./pkg/streamdeck \
     ./cmd/mock-bridge
 else
   echo "  (host GOOS)"
   GOCACHE=/tmp/go-build go test \
-    ./cmd/hwinfo_streamdeck_plugin \
+    "./cmd/${PRODUCT_BIN}_streamdeck_plugin" \
     ./internal/app/hwinfostreamdeckplugin \
     ./pkg/streamdeck \
     ./cmd/mock-bridge

@@ -1,4 +1,5 @@
-$manifest = "com.moeilijk.hwinfo.sdPlugin/manifest.json"
+$productId = (Get-Content (Join-Path $PSScriptRoot "product.env") | Where-Object { $_ -match '^PRODUCT_ID=' }) -replace '^PRODUCT_ID=', ''
+$manifest = "$productId.sdPlugin/manifest.json"
 $state = ".last_patch"
 $content = Get-Content -Raw $manifest
 $pattern = '"Version"\s*:\s*"(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\.(?<build>\d+)"'

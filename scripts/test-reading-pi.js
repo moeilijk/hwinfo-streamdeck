@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const vm = require("vm");
+const PRODUCT = require("./product-env");
 
 function assert(condition, msg) {
   if (!condition) {
@@ -124,7 +125,7 @@ function loadSandbox() {
     websocket: null,
     uuid: "ctx-reading",
     actionInfo: {
-      action: "com.moeilijk.hwinfo.reading",
+      action: PRODUCT.action("reading"),
     },
     Event: function Event(type) {
       this.type = type;
@@ -134,11 +135,11 @@ function loadSandbox() {
   sandbox.addEventListener = () => {};
 
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/index_pi.js", "utf8"), sandbox);
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/index_pi.js", "utf8"), sandbox);
 
   sandbox.uuid = "ctx-reading";
   sandbox.actionInfo = {
-    action: "com.moeilijk.hwinfo.reading",
+    action: PRODUCT.action("reading"),
   };
   sandbox.websocket = {
     readyState: 1,
@@ -193,7 +194,7 @@ function loadScriptSandbox(scriptPath, extra = {}) {
     websocket: null,
     uuid: "ctx-reading",
     actionInfo: {
-      action: "com.moeilijk.hwinfo.reading",
+      action: PRODUCT.action("reading"),
     },
     Event: function Event(type) {
       this.type = type;
@@ -203,7 +204,7 @@ function loadScriptSandbox(scriptPath, extra = {}) {
   sandbox.addEventListener = () => {};
 
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/pi_utils.js", "utf8"), sandbox);
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/pi_utils.js", "utf8"), sandbox);
   vm.runInContext(fs.readFileSync(scriptPath, "utf8"), sandbox);
   return sandbox;
 }
@@ -261,7 +262,7 @@ function testBindSnoozeControlsSendsPayload() {
   assert(sent.length >= 1, "expected snooze control change to send a plugin message");
   const msg = sent[sent.length - 1];
   assert(msg.event === "sendToPlugin", "expected sendToPlugin event");
-  assert(msg.action === "com.moeilijk.hwinfo.reading", "unexpected action in plugin payload");
+  assert(msg.action === PRODUCT.action("reading"), "unexpected action in plugin payload");
   assert(msg.context === "ctx-reading", "unexpected context in plugin payload");
   assert(msg.payload && msg.payload.sdpi_collection, "missing sdpi_collection payload");
   assert(msg.payload.sdpi_collection.key === "snoozeDurations", "unexpected payload key");
@@ -274,7 +275,7 @@ function testBindSnoozeControlsSendsPayload() {
 
 function testIndexReadingSortGroupsByPrefixAndNaturalLabel() {
   const select = new FakeSelect();
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/index_pi.js", {
     querySelectors: {
       "#graphUnitContainer": new FakeElement({ style: {} }),
     },
@@ -298,7 +299,7 @@ function testIndexReadingSortGroupsByPrefixAndNaturalLabel() {
 
 function testCompositeReadingSortUsesNaturalLabelOrder() {
   const select = new FakeSelect();
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/composite_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/composite_pi.js", {
     elementsById: {
       slot0_readingSelect: select,
     },
@@ -323,7 +324,7 @@ function testCompositeReadingSortUsesNaturalLabelOrder() {
 
 function testDerivedReadingSortUsesNaturalLabelOrder() {
   const select = new FakeSelect();
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/derived_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/derived_pi.js", {
     elementsById: {
       slot0_readingSelect: select,
     },
@@ -351,7 +352,7 @@ function testCompositeApplySettingsClearsStaleBoundsAndKeepsZero() {
   const slot0Max = new FakeElement({ value: "stale" });
   const slot1Min = new FakeElement({ value: "stale" });
   const slot1Max = new FakeElement({ value: "stale" });
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/composite_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/composite_pi.js", {
     elementsById: {
       slot0_min: slot0Min,
       slot0_max: slot0Max,
@@ -374,7 +375,7 @@ function testCompositeApplySettingsClearsStaleBoundsAndKeepsZero() {
 function testDerivedApplySettingsClearsStaleBoundsAndKeepsZero() {
   const derivedMin = new FakeElement({ value: "stale" });
   const derivedMax = new FakeElement({ value: "stale" });
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/derived_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/derived_pi.js", {
     elementsById: {
       derived_min: derivedMin,
       derived_max: derivedMax,
@@ -404,10 +405,10 @@ function loadDisplayOptionSandbox(present) {
     querySelectors["#" + id] = boxes[id];
   });
   const sent = [];
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", { querySelectors });
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/index_pi.js", { querySelectors });
   // index_pi.js declares these globals itself, so set them after loading it.
   sandbox.uuid = "ctx-reading";
-  sandbox.actionInfo = { action: "com.moeilijk.hwinfo.reading" };
+  sandbox.actionInfo = { action: PRODUCT.action("reading") };
   sandbox.websocket = { readyState: 1, send: (msg) => sent.push(JSON.parse(msg)) };
   return { sandbox, boxes, sent };
 }
@@ -445,7 +446,7 @@ function testDisplayOptionCheckboxesSendPayload() {
       box.onchange.call(box);
       const msg = sent[sent.length - 1];
       assert(msg && msg.event === "sendToPlugin", `${id}: expected sendToPlugin`);
-      assert(msg.action === "com.moeilijk.hwinfo.reading" && msg.context === "ctx-reading", `${id}: wrong action/context`);
+      assert(msg.action === PRODUCT.action("reading") && msg.context === "ctx-reading", `${id}: wrong action/context`);
       const c = msg.payload && msg.payload.sdpi_collection;
       assert(c && c.key === id && c.checked === state, `${id}: unexpected payload ${JSON.stringify(msg.payload)}`);
     });
@@ -465,7 +466,7 @@ function testDisplayOptionControlsTolerateMissingElements() {
 function testReadingTileSourceChoice() {
   const tileSource = new FakeSelect();
   const tileSourceRow = new FakeElement({ style: {} });
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/index_pi.js", {
     elementsById: { tileSource, tileSourceRow },
   });
   const sent = [];
@@ -485,7 +486,7 @@ function testReadingTileSourceChoice() {
 // the Source filter asks the plugin for that source's readings.
 function testSourceFilterAsksForThatSourcesReadings() {
   const sourceFilter = new FakeSelect();
-  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", {
+  const sandbox = loadScriptSandbox(PRODUCT.pluginDir + "/index_pi.js", {
     querySelectors: {
       "#sourceFilter": sourceFilter,
       "#sourceFilterRow": new FakeElement({ style: {} }),

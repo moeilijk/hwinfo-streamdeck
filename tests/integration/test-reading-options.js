@@ -17,10 +17,11 @@ const {
   getTileSettings,
   MOCK_PORT,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
 const sharp = require(path.resolve(__dirname, '../../../DeckBridge/node_modules/sharp'));
 
-const READING_ACTION  = 'com.moeilijk.hwinfo.reading';
+const READING_ACTION  = PRODUCT.action("reading");
 const DEVICE          = 'deckbridge-xl-0';
 const POLL_MS         = 1000;
 
@@ -312,13 +313,13 @@ async function run() {
   await sleep(POLL_MS * 3);
   const src = (await mockReadings())[OTHER_PATH];
   const want = (45 - Math.floor(src.min)) / (Math.ceil(src.max) - Math.floor(src.min));
-  const sensor = await graphLevels(piPort, KEY_RANGE);
+  const drawn = await graphLevels(piPort, KEY_RANGE);
   if (src.min === 40 && src.max === 60) pass('test 7 — the source recorded 40..60');
   else fail(`test 7 — the source recorded ${src.min}..${src.max}, expected 40..60`);
-  if (Math.abs(sensor.last - want) < 0.12) {
-    pass(`test 7 — 45 % is drawn at ${(sensor.last * 100).toFixed(0)} % of the key height (range ${src.min}..${src.max})`);
+  if (Math.abs(drawn.last - want) < 0.12) {
+    pass(`test 7 — 45 % is drawn at ${(drawn.last * 100).toFixed(0)} % of the key height (range ${src.min}..${src.max})`);
   } else {
-    fail(`test 7 — 45 % is drawn at ${(sensor.last * 100).toFixed(0)} % of the key height, expected about ${(want * 100).toFixed(0)} %`);
+    fail(`test 7 — 45 % is drawn at ${(drawn.last * 100).toFixed(0)} % of the key height, expected about ${(want * 100).toFixed(0)} %`);
   }
 
   console.log('\n[test 8] back to Manual restores the manual limits');

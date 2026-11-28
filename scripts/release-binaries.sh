@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Decides which hwinfo.exe and hwinfo-bridge.exe a release ships (issue #126).
+# Decides which plugin and bridge executables a release ships (lhm-streamdeck
+# #121, hwinfo-streamdeck #126).
 #
 # Windows reputation services judge unsigned files by hash, so a release
 # should not ship new hashes without a reason. When the project's own Go code
@@ -25,14 +26,15 @@
 #   HASHES_FILE=path     hash list (default release-hashes.txt in the repo root)
 #   SDPLUGINDIR=path     plugin directory holding the binaries
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/product.env"
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root_dir"
 
-plugin_dir="${SDPLUGINDIR:-$root_dir/com.moeilijk.hwinfo.sdPlugin}"
+plugin_dir="${SDPLUGINDIR:-$root_dir/$PRODUCT_ID.sdPlugin}"
 hashes_file="${HASHES_FILE:-$root_dir/release-hashes.txt}"
 cc="${WINCC:-x86_64-w64-mingw32-gcc}"
-binaries=(hwinfo.exe hwinfo-bridge.exe)
+binaries=("$PRODUCT_BIN.exe" "$PRODUCT_BIN-bridge.exe")
 
 # report prints the hashes of what is in the plugin directory now and records
 # them for the version being released, unless that version is already tagged.
@@ -72,7 +74,7 @@ report() {
   # release they were built for.
   [[ -n "$built" ]] || built="$release_tag"
   tmp="$(mktemp)"
-  awk -v a="$release_tag/hwinfo.exe" -v b="$release_tag/hwinfo-bridge.exe" '$2 != a && $2 != b' "$hashes_file" > "$tmp" || true
+  awk -v a="$release_tag/$PRODUCT_BIN.exe" -v b="$release_tag/$PRODUCT_BIN-bridge.exe" '$2 != a && $2 != b' "$hashes_file" > "$tmp" || true
   for bin in "${binaries[@]}"; do
     echo "$(sha256sum "$plugin_dir/$bin" | cut -d' ' -f1)  $release_tag/$bin  built:$built" >> "$tmp"
   done
@@ -101,7 +103,7 @@ fi
 mapfile -t dirs < <(
   GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="$cc" go list -deps \
     -f '{{if .Module}}{{if .Module.Main}}{{.Dir}}{{end}}{{end}}' \
-    ./cmd/hwinfo_streamdeck_plugin ./cmd/hwinfo-bridge |
+    "./cmd/${PRODUCT_BIN}_streamdeck_plugin" "./cmd/$PRODUCT_BIN-bridge" |
     sed "s#^$root_dir/##" | sort -u
 )
 if [[ ${#dirs[@]} -eq 0 ]]; then
@@ -155,5 +157,5 @@ for bin in "${binaries[@]}"; do
 done
 
 echo "binaries: reused from $prev (own Go code unchanged, hashes verified, no known vulnerabilities)"
-built="$(awk -v key="$prev/hwinfo.exe" '$2 == key { sub(/^built:/, "", $3); print $3 }' "$hashes_file" | head -n 1)"
+built="$(awk -v key="$prev/$PRODUCT_BIN.exe" '$2 == key { sub(/^built:/, "", $3); print $3 }' "$hashes_file" | head -n 1)"
 report "${built:-$prev}"

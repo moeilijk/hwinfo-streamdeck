@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const vm = require("vm");
+const PRODUCT = require("./product-env");
 
 function assert(condition, msg) {
   if (!condition) {
@@ -84,7 +85,7 @@ function loadSandbox(scripts, named) {
   sandbox.addEventListener = () => {};
   vm.createContext(sandbox);
   for (const script of scripts) {
-    vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/" + script, "utf8"), sandbox);
+    vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/" + script, "utf8"), sandbox);
   }
   return sandbox;
 }

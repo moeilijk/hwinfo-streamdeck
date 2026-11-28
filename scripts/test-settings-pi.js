@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const vm = require("vm");
+const PRODUCT = require("./product-env");
 
 function assert(condition, msg) {
   if (!condition) {
@@ -105,7 +106,7 @@ function loadSandbox(opts = {}) {
   sandbox.window = sandbox;
 
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/settings_pi.js", "utf8"), sandbox);
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/settings_pi.js", "utf8"), sandbox);
 
   sandbox.websocket = {
     readyState: 1,
@@ -173,7 +174,7 @@ function testDidReceiveSettingsAppliesUi() {
   };
   const { sandbox, elements } = loadSandbox({ mockSocket: ws });
   sandbox.connectElgatoStreamDeckSocket("12345", "uuid-x", "registerPropertyInspector", "{}", JSON.stringify({
-    action: "com.moeilijk.hwinfo.settings",
+    action: PRODUCT.action("settings"),
     context: "ctx-x",
   }));
   ws.onmessage({
@@ -222,7 +223,7 @@ function testPollingFallbackSave() {
     return ws;
   };
   sandbox.connectElgatoStreamDeckSocket("12345", "uuid-x", "registerPropertyInspector", "{}", JSON.stringify({
-    action: "com.moeilijk.hwinfo.settings",
+    action: PRODUCT.action("settings"),
     context: "ctx-settings",
   }));
   ws.onopen();
@@ -253,7 +254,7 @@ function testStatusHeartbeatIsLightweight() {
     return ws;
   };
   sandbox.connectElgatoStreamDeckSocket("12345", "uuid-x", "registerPropertyInspector", "{}", JSON.stringify({
-    action: "com.moeilijk.hwinfo.settings",
+    action: PRODUCT.action("settings"),
     context: "ctx-settings",
   }));
   ws.onopen();

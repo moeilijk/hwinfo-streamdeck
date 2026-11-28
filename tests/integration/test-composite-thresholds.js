@@ -12,9 +12,10 @@ const {
   mockSet, mockReset,
   getCompositeTileSettings,
 } = require('./helpers');
+const PRODUCT = require("../../scripts/product-env");
 
-const SETTINGS_ACTION  = 'com.moeilijk.hwinfo.settings';
-const COMPOSITE_ACTION = 'com.moeilijk.hwinfo.composite';
+const SETTINGS_ACTION  = PRODUCT.action("settings");
+const COMPOSITE_ACTION = PRODUCT.action("composite");
 const POLL_MS          = 1000;
 const DWELL_MS         = 1000;
 const COOLDOWN_MS      = 5000;

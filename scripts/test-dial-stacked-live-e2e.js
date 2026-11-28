@@ -26,10 +26,11 @@ const fs = require("fs");
 const path = require("path");
 
 const { noData } = require("./live-e2e-guard");
+const PRODUCT = require("./product-env");
 
 const repoRoot = path.resolve(__dirname, "..");
 const BASE = process.env.DECKBRIDGE_URL || "http://127.0.0.1:34075";
-const PLUGIN_ID = "com.moeilijk.hwinfo";
+const PLUGIN_ID = PRODUCT.id;
 const LABEL = "dial stacked live e2e";
 const W = 200;
 const H = 100;
@@ -49,9 +50,9 @@ function loadDep(name) {
 const jsdomMod = loadDep("jsdom");
 const WebSocket = loadDep("ws");
 const sharp = loadDep("sharp");
-const piHtml = fs.readFileSync(path.join(repoRoot, "com.moeilijk.hwinfo.sdPlugin/dial_pi.html"), "utf8");
-const piUtils = fs.readFileSync(path.join(repoRoot, "com.moeilijk.hwinfo.sdPlugin/pi_utils.js"), "utf8");
-const dialPi = fs.readFileSync(path.join(repoRoot, "com.moeilijk.hwinfo.sdPlugin/dial_pi.js"), "utf8");
+const piHtml = fs.readFileSync(path.join(repoRoot, PRODUCT.pluginDir + "/dial_pi.html"), "utf8");
+const piUtils = fs.readFileSync(path.join(repoRoot, PRODUCT.pluginDir + "/pi_utils.js"), "utf8");
+const dialPi = fs.readFileSync(path.join(repoRoot, PRODUCT.pluginDir + "/dial_pi.js"), "utf8");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,7 +61,7 @@ async function getState() {
   if (!res.ok) throw new Error("state " + res.status);
   return res.json();
 }
-const dialSlots = (s) => (s.slots || []).filter((x) => x && String(x.actionId || x.action || "") === "com.moeilijk.hwinfo.dial");
+const dialSlots = (s) => (s.slots || []).filter((x) => x && String(x.actionId || x.action || "") === PRODUCT.action("dial"));
 const slotByContext = (s, ctx) => dialSlots(s).find((x) => x.context === ctx);
 
 async function bootLivePi(slot) {
@@ -270,10 +271,10 @@ async function main() {
 
     await pollPages(ctx, 3);
     const im = await waitForStacked(ctx);
-    if (process.env.HWINFO_DUMP_DIAL) {
+    if (process.env.SDPLUGIN_DUMP_DIAL) {
       const slot = slotByContext(await getState(), ctx);
       const dumpB64 = (((slot || {}).feedback || {}).imageDataUrl || "").replace(/^data:image\/png;base64,/, "");
-      if (dumpB64) fs.writeFileSync(process.env.HWINFO_DUMP_DIAL, Buffer.from(dumpB64, "base64"));
+      if (dumpB64) fs.writeFileSync(process.env.SDPLUGIN_DUMP_DIAL, Buffer.from(dumpB64, "base64"));
     }
     check("the dial rendered the stacked overview", () => {
       assert.ok(im, "no dial image came back from /api/state");
