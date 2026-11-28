@@ -14,6 +14,7 @@ echo "check: settings_pi.js syntax"
 node --check "$PRODUCT_ID.sdPlugin"/settings_pi.js
 
 echo "check: pi_utils.js syntax"
+node --check "$PRODUCT_ID.sdPlugin"/product.js
 node --check "$PRODUCT_ID.sdPlugin"/pi_utils.js
 
 echo "check: index_pi.js syntax"
@@ -45,6 +46,8 @@ node scripts/test-source-filter-pi.js
 
 if node -e "require('../DeckBridge/node_modules/jsdom')" >/dev/null 2>&1 \
   || node -e "require('jsdom')" >/dev/null 2>&1; then
+  echo "test: product texts of the inspectors (jsdom)"
+  node scripts/test-product-texts-pi.js
   echo "test: dial bulk render (jsdom, real DOM)"
   node scripts/test-dial-bulk-render.js
   echo "test: dial indicator-fullscreen render (jsdom, real CSS)"

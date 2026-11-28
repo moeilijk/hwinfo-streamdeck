@@ -179,3 +179,26 @@ function renderTileSourceSelect(sources, uids, onChoose) {
     onChoose(chosen.value);
   };
 }
+
+// The texts that differ per product come from product.js (PRODUCT). An
+// element names its text with data-product-text, or its html with
+// data-product-html, as a dotted path into PRODUCT. This runs when the script
+// loads, at the end of the page, so the texts are there without a connection
+// to the plugin: the "unable to communicate" message is shown exactly then.
+function applyProductTexts(root) {
+  if (typeof PRODUCT === "undefined" || !root || !root.querySelectorAll) return;
+  var lookup = function (path) {
+    return String(path || "").split(".").reduce(function (value, key) {
+      return value == null ? undefined : value[key];
+    }, PRODUCT);
+  };
+  Array.prototype.forEach.call(root.querySelectorAll("[data-product-text]"), function (el) {
+    var text = lookup(el.getAttribute("data-product-text"));
+    if (typeof text === "string") el.textContent = text;
+  });
+  Array.prototype.forEach.call(root.querySelectorAll("[data-product-html]"), function (el) {
+    var html = lookup(el.getAttribute("data-product-html"));
+    if (typeof html === "string") el.innerHTML = html;
+  });
+}
+if (typeof document !== "undefined") applyProductTexts(document);

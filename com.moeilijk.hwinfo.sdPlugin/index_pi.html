@@ -49,21 +49,7 @@
   <div id="error" class="sdpi-wrapper localbody hiddenx">
     <div class="sdpi-heading">Plugin Error</div>
     <div class="sdpi-item">
-      <details open class="message caution">
-        <summary>Unable To Communicate With Sensor Source</summary>
-        <p>
-          The plugin is unable to communicate with HWiNFO
-        </p>
-        <p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with
-          <strong>Shared Memory Support</strong> enabled under Settings.</p>
-        <p>
-          Full setup details:
-          <a class="info" target="_blank"
-            href="https://github.com/moeilijk/hwinfo-streamdeck#hwinfo-stream-deck-plugin">
-            documentation
-          </a>
-        </p>
-      </details>
+      <details open class="message caution" data-product-html="unavailable.reading"></details>
     </div>
   </div>
 
@@ -81,7 +67,7 @@
       <select class="sdpi-item-value select" id="tileSource" data-local-only="true"></select>
     </div>
 
-    <div class="sdpi-heading">Sensors</div>
+    <div class="sdpi-heading" data-product-text="sensorsHeading"></div>
 
     <div class="sdpi-item">
       <div class="sdpi-item-label">Find</div>
@@ -588,8 +574,9 @@
     </template>
   </div>
   <!-- <script src="echomd.js"></script> -->
-  <script src="pi_utils.js?v=V5-prep.29"></script>
-  <script src="index_pi.js?v=V5-prep.29"></script>
+  <script src="product.js?v=V5-prep.30"></script>
+  <script src="pi_utils.js?v=V5-prep.30"></script>
+  <script src="index_pi.js?v=V5-prep.30"></script>
 </body>
 
 </html>

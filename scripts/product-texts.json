@@ -1,0 +1,16 @@
+{
+  "index_pi.html": {
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p> The plugin is unable to communicate with HWiNFO </p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p><p> Full setup details: <a class=\"info\" target=\"_blank\" href=\"https://github.com/moeilijk/hwinfo-streamdeck#hwinfo-stream-deck-plugin\"> documentation </a></p>",
+    "sensorsHeading": "Sensors"
+  },
+  "composite_pi.html": {
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>"
+  },
+  "derived_pi.html": {
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>"
+  },
+  "dial_pi.html": {
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>Make sure HWiNFO64 is running in Sensors-only mode with Shared Memory Support enabled.</p>",
+    "sensorsHeading": "Sensors"
+  }
+}

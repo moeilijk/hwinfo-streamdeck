@@ -69,17 +69,14 @@
   <div id="error" class="sdpi-wrapper localbody hiddenx">
     <div class="sdpi-heading">Plugin Error</div>
     <div class="sdpi-item">
-      <details open class="message caution">
-        <summary>Unable To Communicate With Sensor Source</summary>
-        <p>Make sure HWiNFO64 is running in Sensors-only mode with Shared Memory Support enabled.</p>
-      </details>
+      <details open class="message caution" data-product-html="unavailable.dial"></details>
     </div>
   </div>
 
   <div id="ui" class="sdpi-wrapper localbody hiddenx">
     <div class="sdpi-heading" id="sourceHeading" style="display:none;">Source</div>
 
-    <!-- Build: 3c5e9b5 + V5-prep.42 (plugin commit 3c5e9b5 plus local V5 prep fixes).
+    <!-- Build: 3c5e9b5 + V5-prep.43 (plugin commit 3c5e9b5 plus local V5 prep fixes).
          Kept as a comment for traceability without taking up PI space; bump it
          together with the ?v= cache-busters at the bottom of this file. -->
 
@@ -95,7 +92,7 @@
 
     <div class="sdpi-heading">Dial Pages</div>
 
-    <div class="sdpi-heading">Sensors</div>
+    <div class="sdpi-heading" data-product-text="sensorsHeading"></div>
 
     <div class="sdpi-item">
       <div class="sdpi-item-label">Find</div>
@@ -597,8 +594,9 @@
     </template>
   </div>
 
-  <script src="pi_utils.js?v=V5-prep.42"></script>
-  <script src="dial_pi.js?v=V5-prep.42"></script>
+  <script src="product.js?v=V5-prep.43"></script>
+  <script src="pi_utils.js?v=V5-prep.43"></script>
+  <script src="dial_pi.js?v=V5-prep.43"></script>
 </body>
 
 </html>
