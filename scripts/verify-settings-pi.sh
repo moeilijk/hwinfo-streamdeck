@@ -68,6 +68,7 @@ node scripts/test-dial-stacked-live-e2e.js
 echo "test: dial reverse-rotation live e2e (skips if DeckBridge not running)"
 node scripts/test-dial-reverse-live-e2e.js
 
+echo "test: Go targets (windows)"
 # Text-rendering tests load DejaVuSans-Bold.ttf from the package CWD; provide it
 # for the dial package and clean it up afterwards.
 dial_pkg="internal/app/hwinfostreamdeckplugin"
@@ -79,14 +80,14 @@ fi
 # real GOOS=windows build. Elsewhere (CI on plain Linux) run the same packages
 # with the host GOOS; the windows compile itself is covered by the build step.
 if [ -f /proc/sys/fs/binfmt_misc/WSLInterop ]; then
-  echo "test: Go targets (windows via WSL interop)"
+  echo "  (windows via WSL interop)"
   GOOS=windows GOARCH=amd64 GOCACHE=/tmp/go-build go test \
     ./cmd/hwinfo_streamdeck_plugin \
     ./internal/app/hwinfostreamdeckplugin \
     ./pkg/streamdeck \
     ./cmd/mock-bridge
 else
-  echo "test: Go targets (host GOOS)"
+  echo "  (host GOOS)"
   GOCACHE=/tmp/go-build go test \
     ./cmd/hwinfo_streamdeck_plugin \
     ./internal/app/hwinfostreamdeckplugin \

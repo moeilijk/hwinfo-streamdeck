@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Reproducibility check for the release binaries (issue #126).
+# Reproducibility check for the release binaries (lhm-streamdeck #121,
+# hwinfo-streamdeck #126).
 #
 # Clones HEAD into two different directories, adds a commit that does not
 # touch any Go input to one of them, builds hwinfo.exe and hwinfo-bridge.exe

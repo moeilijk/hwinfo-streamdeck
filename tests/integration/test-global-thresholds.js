@@ -349,7 +349,7 @@ async function run() {
         }
       }
 
-      // 5d — both canonical HWiNFO types and legacy long forms must normalize
+      // 5d — both canonical types and legacy long forms must normalize
       const voltageTypes = [
         { raw: 'Volt',    expected: 'Volt' },
         { raw: 'Voltage', expected: 'Volt' },

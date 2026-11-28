@@ -22,7 +22,7 @@ mkdir -p "$work/empty.sdProfile" "$work/partial.sdProfile" "$work/done.sdProfile
 
 # Empty state on the Settings tile, next to an action of another kind.
 cat > "$work/empty.sdProfile/manifest.json" <<'JSON'
-{"Controllers":[{"Actions":{"2,0":{"Name":"Settings","Settings":{"title":"Refresh Rate"},"State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.settings"},"0,0":{"Name":"Reading","State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.reading"}}}]}
+{"Controllers":[{"Actions":{"2,0":{"Name":"HWiNFO Settings","Settings":{"title":"Refresh Rate"},"State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.settings"},"0,0":{"Name":"Reading","State":0,"States":[{}],"UUID":"com.moeilijk.hwinfo.reading"}}}]}
 JSON
 # State that already has the properties, with other values.
 cat > "$work/partial.sdProfile/manifest.json" <<'JSON'
