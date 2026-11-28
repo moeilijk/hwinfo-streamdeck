@@ -19,9 +19,14 @@ var Handshake = plugin.HandshakeConfig{
 	MagicCookieValue: "hello",
 }
 
+// PluginKey is the name under which the bridge serves the hardware service
+// and the plugin dispenses it. Both ends use this constant: a key that
+// differs between them only fails when the bridge starts, not when it builds.
+const PluginKey = "sensorplugin"
+
 // PluginMap is the map of plugins we can dispense.
 var PluginMap = map[string]plugin.Plugin{
-	"hwinfoplugin": &HardwareServicePlugin{},
+	PluginKey: &HardwareServicePlugin{},
 }
 
 // HardwareService is the interface that we're exposing as a plugin.

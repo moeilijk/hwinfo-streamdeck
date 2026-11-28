@@ -41,4 +41,18 @@ start=$(date +%s%N)
 bash -c 'source "$1/deckbridge-lock.sh"; deckbridge_lock exclusive' _ "$HERE" 2> "$work/after.err"
 [ $(( ($(date +%s%N) - start) / 1000000 )) -lt 1000 ] || fail "a background process started with 8>&- kept the lock"
 
+# with-deckbridge.sh holds the emulator from its deploy until its command
+# ends: a deploy of another project in between has to wait for both.
+cat > "$work/deploy" <<EOF
+#!/usr/bin/env bash
+date +%s%N > "$work/deployed"
+EOF
+chmod +x "$work/deploy"
+DECKBRIDGE_DEPLOY="$work/deploy" bash "$HERE/with-deckbridge.sh" bash -c 'sleep 1.5; date +%s%N > "$1"' _ "$work/ran" &
+sleep 0.3; holder exclusive 0.1 other; wait
+[ -s "$work/deployed" ] && [ -s "$work/ran" ] || fail "with-deckbridge.sh did not run its deploy and its command"
+[ "$(ms_between "$work/deployed" "$work/ran")" -ge 1300 ] || fail "with-deckbridge.sh ran its command before the deploy"
+[ "$(cat "$work/other")" -ge "$(cat "$work/ran")" ] || fail "another run got the emulator between the deploy and the command of with-deckbridge.sh"
+if bash "$HERE/with-deckbridge.sh" 2>/dev/null; then fail "with-deckbridge.sh without a command did not fail"; fi
+
 echo "test-deckbridge-lock: ok"

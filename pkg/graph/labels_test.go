@@ -3,6 +3,7 @@ package graph
 import (
 	"image/color"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -18,7 +19,12 @@ var (
 // package does not hold it: drawLabel then logs an error and draws no text.
 func useRepoFont(t *testing.T) {
 	t.Helper()
-	ttf, err := os.ReadFile("../../com.moeilijk.hwinfo.sdPlugin/DejaVuSans-Bold.ttf")
+	// The font ships in the plugin directory, whose name holds the product.
+	fonts, _ := filepath.Glob("../../com.moeilijk.*.sdPlugin/DejaVuSans-Bold.ttf")
+	if len(fonts) != 1 {
+		t.Fatalf("plugin font: found %d files, want 1", len(fonts))
+	}
+	ttf, err := os.ReadFile(fonts[0])
 	if err != nil {
 		t.Fatalf("read plugin font: %v", err)
 	}

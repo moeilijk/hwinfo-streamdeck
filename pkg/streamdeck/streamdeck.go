@@ -14,8 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// debugMode enables verbose logging when HWINFO_DEBUG=1
-var debugMode = os.Getenv("HWINFO_DEBUG") == "1"
+// debugMode enables verbose logging when SDPLUGIN_DEBUG=1
+var debugMode = os.Getenv("SDPLUGIN_DEBUG") == "1"
 
 func debugLog(format string, v ...interface{}) {
 	if debugMode {

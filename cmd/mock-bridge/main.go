@@ -1,5 +1,5 @@
 // mock-bridge serves the HardwareService gRPC interface (dispense key
-// "hwinfoplugin") with controllable mock sensor data. It stands in for the
+// hwsensorsservice.PluginKey) with controllable mock sensor data. It stands in for the
 // Windows-only HWiNFO shared-memory bridge in the test harness, so the plugin
 // exercises the exact same go-plugin path as production.
 //
@@ -418,7 +418,7 @@ func main() {
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: hwsensorsservice.Handshake,
 		Plugins: map[string]plugin.Plugin{
-			"hwinfoplugin": &hwsensorsservice.HardwareServicePlugin{Impl: service{}},
+			hwsensorsservice.PluginKey: &hwsensorsservice.HardwareServicePlugin{Impl: service{}},
 		},
 		GRPCServer: plugin.DefaultGRPCServer,
 	})

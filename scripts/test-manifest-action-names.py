@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the action names in manifest.json (issue #80).
+"""Tests for the action names in manifest.json (lhm-streamdeck #80).
 
 Elgato's naming guideline wants action names to describe their functionality
 and stay concise; the Stream Deck action list already shows the plugin
@@ -54,7 +54,7 @@ actions = manifest["Actions"]
 by_uuid = {a["UUID"]: a for a in actions}
 
 # 1. The UUIDs are the identity of existing tiles and profiles: renaming must
-#    never touch them (issue #80).
+#    never touch them (lhm-streamdeck #80).
 check(
     "action UUIDs unchanged",
     set(by_uuid) == set(EXPECTED_NAMES),

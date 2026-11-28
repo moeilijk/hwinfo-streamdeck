@@ -236,7 +236,7 @@ async function run() {
     const errorP = statusP(true);
     await mockLocalSource(false);
     const errorMsg = await errorP;
-    if (errorMsg && errorMsg.message === 'HWiNFO Unavailable') pass('test 8a — open composite inspector is told HWiNFO is unavailable');
+    if (errorMsg && errorMsg.message === PRODUCT.name + ' Unavailable') pass('test 8a — open composite inspector is told HWiNFO is unavailable');
     else fail('test 8a — open composite inspector got no unavailable status');
 
     const localDown = await waitForImage(ctxComposite, placeholder, true);

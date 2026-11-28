@@ -24,7 +24,7 @@ func main() {
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: hwsensorsservice.Handshake,
 		Plugins: map[string]plugin.Plugin{
-			"hwinfoplugin": &hwsensorsservice.HardwareServicePlugin{Impl: &hwinfoplugin.Plugin{Service: service}},
+			hwsensorsservice.PluginKey: &hwsensorsservice.HardwareServicePlugin{Impl: &hwinfoplugin.Plugin{Service: service}},
 		},
 
 		// A non-nil value here enables gRPC serving for this plugin...
