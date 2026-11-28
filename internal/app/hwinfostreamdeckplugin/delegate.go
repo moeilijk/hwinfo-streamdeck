@@ -2,7 +2,6 @@ package hwinfostreamdeckplugin
 
 import (
 	"encoding/json"
-	"fmt"
 	"image/color"
 	"log"
 	"strconv"
@@ -71,7 +70,7 @@ func (p *Plugin) sendSettingsStatus(action, context string) {
 	}
 
 	status := "Disconnected"
-	if pt, err := p.getCachedPollTime(); err == nil && pt != 0 {
+	if pt, err := p.primaryPollTime(); err == nil && pt != 0 {
 		status = "Connected"
 	}
 
@@ -504,10 +503,10 @@ func (p *Plugin) OnPropertyInspectorConnected(event *streamdeck.EvSendToPlugin) 
 	if err != nil {
 		log.Println("OnPropertyInspectorConnected getSettings", err)
 	}
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		log.Println("OnPropertyInspectorConnected Sensors", err)
-		go p.restartBridge(p.bridge)
+		go p.restartSourcesOf(settings.SensorUID)
 		payload := evStatus{Error: true, Message: "HWiNFO Unavailable"}
 		if err := p.sd.SendToPropertyInspector(event.Action, event.Context, payload); err != nil {
 			log.Printf("OnPropertyInspectorConnected SendToPropertyInspector: %v\n", err)
@@ -549,14 +548,7 @@ func (p *Plugin) OnPropertyInspectorConnected(event *streamdeck.EvSendToPlugin) 
 }
 
 func (p *Plugin) sendReadingsToPropertyInspector(action, context, sensorID string, settings *actionSettings) ([]hwsensorsservice.Reading, error) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return nil, fmt.Errorf("HWiNFO bridge not ready")
-	}
-	readings, err := hw.ReadingsForSensorID(sensorID)
+	readings, err := p.readings(sensorID)
 	if err != nil {
 		log.Println("sendReadingsToPropertyInspector ReadingsForSensorID", err)
 		return nil, err
@@ -585,6 +577,24 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 	err := json.Unmarshal(*event.Payload, &payload)
 	if err != nil {
 		log.Println("OnSendToPlugin unmarshal", err)
+	}
+
+	// The inspector's Source filter changed: send that source's readings.
+	if raw, ok := payload["requestCatalogSource"]; ok {
+		var sourceID string
+		if err := json.Unmarshal(*raw, &sourceID); err == nil {
+			p.sendCatalogOfSource(event.Action, event.Context, sourceID)
+		}
+		return
+	}
+
+	// "Tile source" in the inspector: move every sensor of the tile.
+	if raw, ok := payload["setTileSource"]; ok {
+		var sourceID string
+		if err := json.Unmarshal(*raw, &sourceID); err == nil {
+			p.setTileSource(event.Action, event.Context, sourceID)
+		}
+		return
 	}
 
 	if event.Action == dialAction && p.handleDialSendToPlugin(event, payload) {
@@ -1045,6 +1055,13 @@ func (p *Plugin) OnDidReceiveSettings(event *streamdeck.EvDidReceiveSettings) {
 
 // OnDidReceiveGlobalSettings handles global settings from Stream Deck
 func (p *Plugin) OnDidReceiveGlobalSettings(event *streamdeck.EvDidReceiveGlobalSettings) {
+	// The global settings are known now; Start is idempotent and brings the
+	// sensor sources up, also when the settings are empty.
+	defer func() {
+		if err := p.backend.Start(); err != nil {
+			log.Printf("backend Start: %v\n", err)
+		}
+	}()
 	if event.Payload.Settings == nil {
 		return
 	}

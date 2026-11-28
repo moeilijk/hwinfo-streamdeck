@@ -149,7 +149,7 @@ function sourceOfUid(uid) {
 }
 
 // The Source filter only appears when the bridge reports more than one
-// source (i.e. HWiNFO monitors remote machines). It filters the sensor
+// source. It filters the sensor
 // dropdowns of all slots; the stored uids carry the source themselves.
 function selectedSourceFilter() {
   if (!allSources || allSources.length <= 1) return null;
@@ -165,7 +165,24 @@ function firstConfiguredSource() {
   return "";
 }
 
+// The sensor UIDs of the configured slots, for the "Tile source" choice.
+function tileUids() {
+  var n = currentSettings.slotCount || 0;
+  var slots = currentSettings.slots || [];
+  var out = [];
+  for (var i = 0; i < n && i < slots.length; i++) {
+    if (slots[i] && slots[i].sensorUid) out.push(slots[i].sensorUid);
+  }
+  return out;
+}
+
+function chooseTileSource(sourceID) {
+  sendValueToPlugin(sourceID, "setTileSource");
+  sendValueToPlugin("propertyInspectorConnected", "property_inspector");
+}
+
 function renderSourceFilter() {
+  renderTileSourceSelect(allSources, tileUids(), chooseTileSource);
   var row = byId("sourceFilterRow");
   var heading = byId("sourceHeading");
   var el = byId("sourceFilter");
@@ -300,13 +317,34 @@ function populatePresetSelect(presets) {
   });
 }
 
+// Presets carry no source: saving drops the source from every sensor UID,
+// and loading gives the slots the source the tile reads now, or the one in
+// the Source filter when the tile is empty or reads more than one source.
+function withSource(uid, sourceID) {
+  if (!uid) return "";
+  var i = uid.indexOf("::");
+  var sensorID = i >= 0 ? uid.slice(i + 2) : uid;
+  return sourceID ? sourceID + "::" + sensorID : sensorID;
+}
+
+function presetTargetSource() {
+  var used = [];
+  tileUids().forEach(function (uid) {
+    var src = sourceOfUid(uid);
+    if (used.indexOf(src) < 0) used.push(src);
+  });
+  if (used.length === 1) return used[0];
+  var filter = selectedSourceFilter();
+  return filter === null ? "" : filter;
+}
+
 function saveCurrentAsPreset(name) {
   if (!name) return;
   var slots = [];
   for (var i = 0; i < 8; i++) {
     var s = (currentSettings.slots && currentSettings.slots[i]) ? currentSettings.slots[i] : {};
     slots.push({
-      sensorUid:    s.sensorUid    || "",
+      sensorUid:    withSource(s.sensorUid, ""),
       readingId:    s.readingId    || 0,
       readingLabel: s.readingLabel || "",
       isValid:      s.isValid      || false,
@@ -336,14 +374,21 @@ function loadPresetByName(name) {
     if (allPresets[i].name === name) { preset = allPresets[i]; break; }
   }
   if (!preset) return;
+  var target = presetTargetSource();
+  var slots = (preset.slots || []).map(function (slot) {
+    var copy = {};
+    Object.keys(slot || {}).forEach(function (k) { copy[k] = slot[k]; });
+    copy.sensorUid = withSource(copy.sensorUid, target);
+    return copy;
+  });
   // Update local state so applySettingsToUI works when the backend responds
   currentSettings.formula   = preset.formula;
   currentSettings.slotCount = preset.slotCount;
-  currentSettings.slots     = preset.slots;
+  currentSettings.slots     = slots;
   sendValueToPlugin({
     formula:   preset.formula,
     slotCount: preset.slotCount,
-    slots:     preset.slots
+    slots:     slots
   }, "loadDerivedPreset");
   // Reset the load select back to placeholder
   var el = byId("preset_load");

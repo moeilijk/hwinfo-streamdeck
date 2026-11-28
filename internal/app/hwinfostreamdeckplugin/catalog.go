@@ -5,7 +5,6 @@ import (
 	"log"
 	"sort"
 	"strings"
-	"time"
 
 	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 )
@@ -123,16 +122,27 @@ func (p *Plugin) favoriteReadingsSnapshot() []favoriteReading {
 	return out
 }
 
+// sendCatalogToPropertyInspector sends the catalog with the readings of the
+// source of the tile's sensor.
 func (p *Plugin) sendCatalogToPropertyInspector(action, context string, settings *actionSettings, sensors []hwsensorsservice.Sensor) error {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return fmt.Errorf("HWiNFO bridge not ready")
-	}
+	source, _ := hwsensorsservice.SplitSensorUID(settings.SensorUID)
+	return p.sendCatalogForSource(action, context, settings, sensors, source)
+}
 
+// sendCatalogForSource sends the sensors of all sources, so the inspector
+// can list them per source, and the readings of one source only: with many
+// sources the readings of all of them make every inspector slow to open.
+// The inspector asks for another source's readings when its Source filter
+// changes (requestCatalogSource).
+func (p *Plugin) sendCatalogForSource(action, context string, settings *actionSettings, sensors []hwsensorsservice.Sensor, source string) error {
+	payload := evSendCatalogPayload{Catalog: p.buildCatalog(sensors, source), Settings: settings}
+	return p.sd.SendToPropertyInspector(action, context, payload)
+}
+
+// buildCatalog lists every sensor and the readings of the sensors of source.
+func (p *Plugin) buildCatalog(sensors []hwsensorsservice.Sensor, source string) *evSendCatalogPayloadCatalog {
 	catalog := &evSendCatalogPayloadCatalog{
+		Source:    source,
 		Sensors:   make([]*evSendSensorsPayloadSensor, 0, len(sensors)),
 		Readings:  make([]*evSendReadingsPayloadReading, 0),
 		Favorites: p.favoriteReadingsSnapshot(),
@@ -144,8 +154,11 @@ func (p *Plugin) sendCatalogToPropertyInspector(action, context string, settings
 		sensorID := sensor.ID()
 		sensorName := sensor.Name()
 		catalog.Sensors = append(catalog.Sensors, sensorPayload(sensorID, sensorName))
+		if sensorSource, _ := hwsensorsservice.SplitSensorUID(sensorID); sensorSource != source {
+			continue
+		}
 
-		readings, err := hw.ReadingsForSensorID(sensorID)
+		readings, err := p.readings(sensorID)
 		if err != nil {
 			log.Printf("sendCatalogToPropertyInspector ReadingsForSensorID sensor=%s: %v\n", sensorID, err)
 			continue
@@ -156,29 +169,7 @@ func (p *Plugin) sendCatalogToPropertyInspector(action, context string, settings
 		}
 	}
 
-	payload := evSendCatalogPayload{Catalog: catalog, Settings: settings}
-	return p.sd.SendToPropertyInspector(action, context, payload)
-}
-
-// sourcesPayload lists the bridge's sensor sources for the Property
-// Inspectors' Source dropdown; nil (dropdown hidden) when unavailable.
-func (p *Plugin) sourcesPayload() []evSendCatalogSource {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return nil
-	}
-	sources, err := hw.Sources()
-	if err != nil {
-		return nil
-	}
-	out := make([]evSendCatalogSource, 0, len(sources))
-	for _, src := range sources {
-		out = append(out, evSendCatalogSource{ID: src.ID(), Name: src.Name()})
-	}
-	return out
+	return catalog
 }
 
 func favoriteID(sensorUID string, readingID int32) string {
@@ -246,7 +237,7 @@ func (p *Plugin) toggleFavoriteSelection(action, context string, settings *actio
 		return fmt.Errorf("favorite requires a valid sensor and reading selection")
 	}
 
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		return err
 	}
@@ -299,10 +290,29 @@ func (p *Plugin) removeFavorite(action, context string, settings *actionSettings
 		return err
 	}
 
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		return err
 	}
 
 	return p.sendCatalogToPropertyInspector(action, context, settings, sensors)
+}
+
+// sendCatalogOfSource answers the inspector's request for the readings of
+// one source.
+func (p *Plugin) sendCatalogOfSource(action, context, source string) {
+	sensors, err := p.sensors()
+	if err != nil {
+		log.Printf("requestCatalogSource sensors: %v", err)
+		return
+	}
+	settings := actionSettings{}
+	if action != dialAction {
+		if s, err := p.am.getSettings(context); err == nil {
+			settings = s
+		}
+	}
+	if err := p.sendCatalogForSource(action, context, &settings, sensors, source); err != nil {
+		log.Printf("requestCatalogSource: %v", err)
+	}
 }

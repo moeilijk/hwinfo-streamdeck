@@ -105,6 +105,7 @@ func (p *Plugin) rebuildCompositeGraph(ctx string, slotIdx int) {
 // decodeCompositeSettings decodes raw JSON and fills in defaults for missing fields.
 func decodeCompositeSettings(raw *json.RawMessage) (compositeActionSettings, error) {
 	var s compositeActionSettings
+	raw, _ = convertStoredSources(raw)
 	if raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err
@@ -574,10 +575,16 @@ func (p *Plugin) handleCompositePropertyInspectorConnected(event *streamdeck.EvS
 	settings, ok := p.compositeSettings[event.Context]
 	p.mu.RUnlock()
 
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		log.Printf("composite PI connected sensors: %v", err)
-		go p.restartBridge(p.bridge)
+		var uids []string
+		if ok {
+			for i := 0; i < settings.SlotCount && i < len(settings.Slots); i++ {
+				uids = append(uids, settings.Slots[i].SensorUID)
+			}
+		}
+		go p.restartSourcesOf(uids...)
 		_ = p.sd.SendToPropertyInspector(event.Action, event.Context, evStatus{Error: true, Message: "HWiNFO Unavailable"})
 		return
 	}
@@ -619,14 +626,7 @@ func (p *Plugin) handleCompositePropertyInspectorConnected(event *streamdeck.EvS
 }
 
 func (p *Plugin) sendCompositeReadings(action, ctx string, slotIdx int, sensorUID string, settings *compositeActionSettings) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return
-	}
-	readings, err := hw.ReadingsForSensorID(sensorUID)
+	readings, err := p.readings(sensorUID)
 	if err != nil {
 		return
 	}

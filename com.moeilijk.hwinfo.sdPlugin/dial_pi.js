@@ -227,7 +227,7 @@ function sourceOfUid(uid) {
 }
 
 // The Source filter only appears when the bridge reports more than one
-// source (i.e. HWiNFO monitors remote machines).
+// source.
 function selectedSourceFilter() {
   var sources = currentCatalog.sources || [];
   if (sources.length <= 1) return null;
@@ -235,7 +235,25 @@ function selectedSourceFilter() {
   return el ? el.value : null;
 }
 
+// "Tile source" on a dial moves the sensor of every page; the inspector
+// stores the pages itself.
+function dialPageUids() {
+  return (currentSettings.pages || []).map(function (page) { return page.sensorUid; });
+}
+
+function chooseTileSource(sourceID) {
+  currentSettings.pages.forEach(function (page) {
+    if (!page.sensorUid) return;
+    var i = page.sensorUid.indexOf("::");
+    var sensorID = i >= 0 ? page.sensorUid.slice(i + 2) : page.sensorUid;
+    page.sensorUid = sourceID ? sourceID + "::" + sensorID : sensorID;
+  });
+  saveSettings();
+  renderSourceFilter();
+}
+
 function renderSourceFilter() {
+  renderTileSourceSelect(currentCatalog.sources || [], dialPageUids(), chooseTileSource);
   var row = document.getElementById("sourceFilterRow");
   var heading = document.getElementById("sourceHeading");
   var el = document.getElementById("pageSourceFilter");
@@ -262,6 +280,10 @@ function renderSourceFilter() {
     el.dataset.bound = "1";
     el.addEventListener("change", function () {
       el.dataset.userChoice = "1";
+      // The catalog carries the readings of one source; ask for this one's.
+      if (currentCatalog.source !== undefined && currentCatalog.source !== el.value) {
+        sendValueToPlugin(el.value, "requestCatalogSource");
+      }
       populateSelectedPageSensors();
     });
   }
@@ -1044,8 +1066,10 @@ function buildBulkCandidates(rule) {
   }
 
   if (rule === "matching-category") {
+    var seedSource = sourceOfUid(seedSensor);
     var matched = readings.filter(function (r) {
-      return readingCategory(r, r.sensorUid) === seedCat && // same KIND of sensor
+      return sourceOfUid(r.sensorUid) === seedSource && // the seed's machine only
+        readingCategory(r, r.sensorUid) === seedCat && // same KIND of sensor
         bulkMatchText(r.label) === bulkMatchText(seed.label) &&
         sameBulkField(seed.type, r.type) && sameBulkField(seed.unit, r.unit);
     });

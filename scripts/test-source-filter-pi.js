@@ -111,7 +111,7 @@ function testReadingPI() {
     sourceFilterRow: new StubElement(),
     sourceHeading: new StubElement(),
   };
-  const sandbox = loadSandbox(["index_pi.js"], named);
+  const sandbox = loadSandbox(["pi_utils.js", "index_pi.js"], named);
 
   // Single source: row hidden, no filtering.
   sandbox.currentSources = [TWO_SOURCES[0]];

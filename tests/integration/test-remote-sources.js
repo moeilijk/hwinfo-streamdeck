@@ -2,7 +2,8 @@
 // Remote source tests (issue #101): a second sensor source appears in the
 // catalog, its readings render on a key, the tile shows a clear (frozen
 // placeholder) state when the source goes away, and local tiles keep
-// updating throughout.
+// updating throughout. Also: the catalog carries the readings of one source,
+// and "Tile source" moves a tile to another source.
 //
 // Key indices 9-10.
 
@@ -10,7 +11,7 @@ const http = require('http');
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
-  createSlot, deleteSlot,
+  createSlot, deleteSlot, getSlotSettings,
   mockReset,
 } = require('./helpers');
 
@@ -173,6 +174,60 @@ async function run() {
   const imgUp = await waitForImageChange(ctxRemote, imgDown);
   if (imgUp && imgUp !== imgDown) pass('test 5 — tile resumes rendering after recovery');
   else fail('test 5 — tile did not recover');
+
+  // ── TEST 6: the catalog carries the readings of one source ──
+  console.log('\n[test 6] catalog per source');
+  {
+    const { ws } = await connectPI(wsPort, ctxRemote, READING_ACTION);
+    const nextCatalog = () => waitForMessage(ws, msg => {
+      if (msg.event !== 'sendToPropertyInspector') return undefined;
+      const pl = msg.payload || {};
+      if (pl.catalog) return pl.catalog;
+    });
+    const sourcesOf = catalog => [...new Set((catalog.readings || []).map(r => {
+      const i = String(r.sensorUid).indexOf('::');
+      return i >= 0 ? r.sensorUid.slice(0, i) : '';
+    }))];
+    let catalogP = nextCatalog();
+    sendToPlugin(ws, ctxRemote, READING_ACTION, { sdpi_collection: { key: 'propertyInspectorConnected', value: 'property_inspector' } });
+    const own = await catalogP;
+    const ownSources = sourcesOf(own);
+    if (own.source === 'remote0' && ownSources.length === 1 && ownSources[0] === 'remote0') pass('test 6a — catalog of a remote tile carries the readings of its source only');
+    else fail(`test 6a — catalog source ${JSON.stringify(own.source)}, readings of ${JSON.stringify(ownSources)}`);
+    const uids = (own.sensors || []).map(s => s.uid);
+    if (uids.includes('/mockcpu/0') && uids.includes('remote0::/remotecpu/0')) pass('test 6b — catalog still lists the sensors of every source');
+    else fail('test 6b — sensors of a source are missing from the catalog');
+    catalogP = nextCatalog();
+    sendToPlugin(ws, ctxRemote, READING_ACTION, { requestCatalogSource: '' });
+    const local = await catalogP;
+    const localSources = sourcesOf(local);
+    if (local.source === '' && localSources.length === 1 && localSources[0] === '') pass('test 6c — requestCatalogSource returns the readings of the local source');
+    else fail(`test 6c — catalog source ${JSON.stringify(local.source)}, readings of ${JSON.stringify(localSources)}`);
+    ws.close();
+  }
+
+  // ── TEST 7: "Tile source" moves the tile to another source ──
+  console.log('\n[test 7] tile source');
+  {
+    const { ws } = await connectPI(wsPort, ctxRemote, READING_ACTION);
+    const before = getSlotSettings(ctxRemote) || {};
+    sendToPlugin(ws, ctxRemote, READING_ACTION, { setTileSource: '' });
+    await sleep(1000);
+    const moved = getSlotSettings(ctxRemote) || {};
+    if (before.sensorUid === 'remote0::/remotecpu/0' && moved.sensorUid === '/remotecpu/0' && String(moved.readingId) === String(before.readingId)) pass('test 7a — the sensor moves to the local source, the reading stays');
+    else fail(`test 7a — sensorUid ${before.sensorUid} -> ${moved.sensorUid}, readingId ${before.readingId} -> ${moved.readingId}`);
+    const imgLocal = await tileImage(ctxRemote);
+    sendToPlugin(ws, ctxRemote, READING_ACTION, { setTileSource: 'remote0' });
+    await sleep(1000);
+    const back = getSlotSettings(ctxRemote) || {};
+    if (back.sensorUid === 'remote0::/remotecpu/0') pass('test 7b — the sensor moves back to the remote source');
+    else fail(`test 7b — sensorUid ${back.sensorUid}`);
+    await mockSet('/remotecpu/0/temperature/0', 77);
+    const imgBack = await waitForImageChange(ctxRemote, imgLocal);
+    if (imgBack && imgBack !== imgLocal) pass('test 7c — the tile renders the remote reading again');
+    else fail('test 7c — tile image unchanged after moving back');
+    ws.close();
+  }
 
   // cleanup: remove remote source again
   await mockSource(false, false);

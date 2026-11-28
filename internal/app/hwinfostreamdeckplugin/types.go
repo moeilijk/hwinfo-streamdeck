@@ -171,6 +171,7 @@ type evSendCatalogPayloadCatalog struct {
 	Readings  []*evSendReadingsPayloadReading `json:"readings"`
 	Favorites []favoriteReading               `json:"favorites,omitempty"`
 	Sources   []evSendCatalogSource           `json:"sources,omitempty"`
+	Source    string                          `json:"source"` // the source whose readings are included
 }
 
 type evSendCatalogPayload struct {

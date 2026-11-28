@@ -131,10 +131,11 @@ func (s *GRPCServer) Sources(_ *empty.Empty, stream proto.HWService_SourcesServe
 
 	for _, src := range sources {
 		if err := stream.Send(&proto.Source{
-			ID:        src.ID(),
-			Name:      src.Name(),
-			PollTime:  src.PollTime(),
-			Available: src.Available(),
+			ID:         src.ID(),
+			Name:       src.Name(),
+			PollTime:   src.PollTime(),
+			Available:  src.Available(),
+			PollPeriod: uint64(src.PollPeriod()),
 		}); err != nil {
 			return err
 		}

@@ -171,6 +171,12 @@ func (s source) Name() string     { return s.name }
 func (s source) PollTime() uint64 { return s.pollTime }
 func (s source) Available() bool  { return s.available }
 
+// mockPollPeriod is the polling period the mock reports for every source:
+// HWiNFO's default of 2 s, which sets a staleness bound of 6 s.
+const mockPollPeriod = 2 * time.Second
+
+func (s source) PollPeriod() time.Duration { return mockPollPeriod }
+
 // service implements hwsensorsservice.HardwareService over the mock data.
 type service struct{}
 

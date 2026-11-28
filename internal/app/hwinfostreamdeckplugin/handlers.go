@@ -15,15 +15,8 @@ import (
 )
 
 func (p *Plugin) handleSensorSelect(event *streamdeck.EvSendToPlugin, sdpi *evSdpiCollection) error {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return fmt.Errorf("HWiNFO bridge not ready")
-	}
 	sensorid := sdpi.Value
-	readings, err := hw.ReadingsForSensorID(sensorid)
+	readings, err := p.readings(sensorid)
 	if err != nil {
 		return fmt.Errorf("handleSensorSelect ReadingsBySensor failed: %v", err)
 	}
@@ -1005,8 +998,8 @@ func (p *Plugin) resolveThresholdsForEval(local []Threshold, suppressed []string
 		return local
 	}
 	rtStr := readingType.String()
-	result := make([]Threshold, len(local), len(local)+len(globals))
-	copy(result, local)
+	// A copy, so appending the globals never writes into the tile's own slice.
+	result := append([]Threshold(nil), local...)
 outer:
 	for i := range globals {
 		gt := globals[i]

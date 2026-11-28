@@ -53,6 +53,8 @@ function autoStubElements(overrides = {}) {
           style: {}, dataset: {}, options: [], value: "", textContent: "",
           disabled: false, selected: false, checked: false, innerHTML: "",
           appendChild(child) { this.options.push(child); },
+          add(child) { this.options.push(child); },
+          remove(i) { this.options.splice(i, 1); },
           addEventListener() {}, removeEventListener() {}, setAttribute() {},
           querySelector() { return null; }, querySelectorAll() { return []; },
           classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
@@ -309,12 +311,36 @@ function testRemoveSelectedPage() {
   assert(sb.currentSettings.activeIndex === 0, "active index clamped");
 }
 
+// "Tile source" on a dial moves the sensor of every page and stores the
+// pages, as the Dial inspector stores them itself.
+function testTileSourceMovesEveryPage() {
+  const sent = [];
+  const sb = loadDialSandbox(autoStubElements());
+  sb.document.createElement = () => ({ dataset: {} });
+  sb.websocket = { readyState: 1, send(payload) { sent.push(JSON.parse(payload)); } };
+  sb.uuid = "ctx";
+  sb.actionInfo = { action: "com.moeilijk.hwinfo.dial" };
+  sb.renderPages = () => {};
+  sb.currentCatalog = { sources: [{ id: "", name: "Default" }, { id: "pc2", name: "PC 2" }] };
+  sb.currentSettings = { activeIndex: 0, pages: [{ sensorUid: "/cpu" }, { sensorUid: "pc3::/gpu" }, { sensorUid: "" }] };
+  sb.pageSelectionDraft = {};
+
+  sb.chooseTileSource("pc2");
+  const pages = sb.currentSettings.pages.map((p) => p.sensorUid).join(",");
+  assert(pages === "pc2::/cpu,pc2::/gpu,", "every page moves to pc2, an empty page stays empty, got " + pages);
+  const msg = sent.find((m) => m.payload && m.payload.dialSetSettings);
+  assert(msg && msg.payload.dialSetSettings.pages[0].sensorUid === "pc2::/cpu", "the moved pages are stored");
+
+  sb.chooseTileSource("");
+  assert(sb.currentSettings.pages[0].sensorUid === "/cpu", "the primary source gives plain UIDs");
+}
+
 function testBuildRefTraceableNotVisible() {
   const html = fs.readFileSync("com.moeilijk.hwinfo.sdPlugin/dial_pi.html", "utf8");
   // The build ref is traceable as a comment but must NOT occupy a visible PI row.
   assert(!html.includes('id="pluginBuildRef"'), "build ref must not be a visible PI row");
-  assert(/<!--[^>]*Build: 3c5e9b5 \+ V5-prep\.41/.test(html), "build ref present as a comment");
-  assert(html.includes('dial_pi.js?v=V5-prep.41'), "dial PI script is cache-busted with build ref");
+  assert(/<!--[^>]*Build: 3c5e9b5 \+ V5-prep\.42/.test(html), "build ref present as a comment");
+  assert(html.includes('dial_pi.js?v=V5-prep.42'), "dial PI script is cache-busted with build ref");
   assert(html.includes("Dial press"), "dial-press row present");
   assert(html.includes("Toggle overview"), "dial-press behavior visible");
   assert(html.includes('id="globalThresholdsSection" hidden'), "global thresholds section starts hidden");
@@ -727,6 +753,7 @@ const tests = [
   ["add page button sends settings", testAddPageButtonSendsSettings],
   ["moveSelectedPage", testMoveSelectedPage],
   ["removeSelectedPage", testRemoveSelectedPage],
+  ["tile source moves every page", testTileSourceMovesEveryPage],
   ["build ref traceable as comment, not a visible row", testBuildRefTraceableNotVisible],
   ["bulk preview list uses dark PI select style", testBulkPreviewListUsesDarkPiSelectStyle],
   ["snooze duration normalization", testSnoozeDurationNormalization],

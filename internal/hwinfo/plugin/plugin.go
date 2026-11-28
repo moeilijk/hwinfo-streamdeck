@@ -34,9 +34,10 @@ func (p *Plugin) Sources() ([]hwsensorsservice.Source, error) {
 			continue
 		}
 		sources = append(sources, source{
-			id:        id,
-			pollTime:  shmem.PollTime() * uint64(time.Second),
-			available: shmem.Signature() == "HWiS",
+			id:         id,
+			pollTime:   shmem.PollTime() * uint64(time.Second),
+			available:  shmem.Signature() == "HWiS",
+			pollPeriod: time.Duration(shmem.PollingPeriod()) * time.Millisecond,
 		})
 	}
 	return sources, nil
@@ -81,9 +82,10 @@ func (p *Plugin) ReadingsForSensorID(id string) ([]hwsensorsservice.Reading, err
 }
 
 type source struct {
-	id        string
-	pollTime  uint64
-	available bool
+	id         string
+	pollTime   uint64
+	available  bool
+	pollPeriod time.Duration
 }
 
 func (s source) ID() string {
@@ -100,6 +102,10 @@ func (s source) PollTime() uint64 {
 
 func (s source) Available() bool {
 	return s.available
+}
+
+func (s source) PollPeriod() time.Duration {
+	return s.pollPeriod
 }
 
 type sensor struct {

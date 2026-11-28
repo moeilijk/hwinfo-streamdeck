@@ -28,6 +28,7 @@ type derivedState struct {
 // decodeDerivedSettings decodes raw JSON and fills in defaults for missing fields.
 func decodeDerivedSettings(raw *json.RawMessage) (derivedActionSettings, error) {
 	var s derivedActionSettings
+	raw, _ = convertStoredSources(raw)
 	if raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err
@@ -490,10 +491,16 @@ func (p *Plugin) handleDerivedPropertyInspectorConnected(event *streamdeck.EvSen
 	settings, ok := p.derivedSettings[event.Context]
 	p.mu.RUnlock()
 
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		log.Printf("derived PI connected sensors: %v", err)
-		go p.restartBridge(p.bridge)
+		var uids []string
+		if ok {
+			for i := 0; i < settings.SlotCount && i < len(settings.Slots); i++ {
+				uids = append(uids, settings.Slots[i].SensorUID)
+			}
+		}
+		go p.restartSourcesOf(uids...)
 		_ = p.sd.SendToPropertyInspector(event.Action, event.Context, evStatus{Error: true, Message: "HWiNFO Unavailable"})
 		return
 	}
@@ -536,14 +543,7 @@ func (p *Plugin) handleDerivedPropertyInspectorConnected(event *streamdeck.EvSen
 }
 
 func (p *Plugin) sendDerivedReadings(action, ctx string, slotIdx int, sensorUID string, settings *derivedActionSettings) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return
-	}
-	readings, err := hw.ReadingsForSensorID(sensorUID)
+	readings, err := p.readings(sensorUID)
 	if err != nil {
 		return
 	}

@@ -133,3 +133,49 @@ function bindSdpiValue(id, sendSdpi, eventName, extra) {
     }
   });
 }
+
+// "Tile source": the source every sensor of a tile reads. sources is the
+// plugin's source list, uids the sensor UIDs of the tile. With sensors on
+// more than one source the choice shows "Mixed" until one is chosen.
+// Choosing a source calls onChoose with its id; the plugin then moves every
+// sensor of the tile to that source.
+function renderTileSourceSelect(sources, uids, onChoose) {
+  var row = byId("tileSourceRow");
+  var el = byId("tileSource");
+  if (!row || !el) return;
+  var multi = sources && sources.length > 1;
+  row.style.display = multi ? "" : "none";
+  if (!multi) return;
+
+  var used = [];
+  (uids || []).forEach(function (uid) {
+    if (!uid) return;
+    var i = uid.indexOf("::");
+    var id = i >= 0 ? uid.slice(0, i) : "";
+    if (used.indexOf(id) < 0) used.push(id);
+  });
+
+  while (el.options.length) el.remove(0);
+  if (used.length > 1) {
+    var mixed = document.createElement("option");
+    mixed.value = "";
+    mixed.text = "Mixed";
+    mixed.disabled = true;
+    mixed.selected = true;
+    mixed.dataset.mixed = "1";
+    el.add(mixed);
+  }
+  sources.forEach(function (src) {
+    var opt = document.createElement("option");
+    opt.value = src.id;
+    opt.text = src.name;
+    if (used.length === 1 && used[0] === src.id) opt.selected = true;
+    el.add(opt);
+  });
+
+  el.onchange = function () {
+    var chosen = el.options[el.selectedIndex];
+    if (!chosen || chosen.dataset.mixed) return;
+    onChoose(chosen.value);
+  };
+}

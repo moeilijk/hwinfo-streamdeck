@@ -9,15 +9,11 @@ import (
 	"image/png"
 	"log"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"runtime"
-
-	"github.com/hashicorp/go-plugin"
 	"github.com/moeilijk/hwinfo-streamdeck/pkg/graph"
 	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 	"github.com/moeilijk/hwinfo-streamdeck/pkg/streamdeck"
@@ -25,31 +21,17 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// bridgeRuntime holds the HWiNFO bridge process and gRPC client.
-// Poll time cache is protected by Plugin.mu; c/hw/peg are protected by the runtime's own mu.
-type bridgeRuntime struct {
-	mu  sync.RWMutex
-	c   *plugin.Client
-	hw  hwsensorsservice.HardwareService
-	peg processExitGroup
-	// poll time cache — accessed under Plugin.mu
-	cachedPollTime uint64
-	cachedAt       time.Time
-	// source list cache (remote machines) — accessed under Plugin.mu
-	cachedSources   []hwsensorsservice.Source
-	cachedSourcesAt time.Time
-}
-
 // Plugin handles information between HWiNFO and Stream Deck
 type Plugin struct {
 	scaleResetBusy  map[string]bool
 	scaleResetAfter map[string]uint64
 	mu              sync.RWMutex // protects maps and cached state below
 
-	bridge *bridgeRuntime
-	sd     *streamdeck.StreamDeck
-	am     *actionManager
-	graphs map[string]*graph.Graph
+	backend     sourceBackend // the sensor sources (source_backend_hwinfo.go)
+	sourceCache sourceCache   // the source list, cached for pollTimeCacheTTL
+	sd          *streamdeck.StreamDeck
+	am          *actionManager
+	graphs      map[string]*graph.Graph
 
 	// Cached assets and state for performance
 	placeholderImage []byte               // cached startup chip placeholder image (set once at init, read-only after)
@@ -77,11 +59,6 @@ type Plugin struct {
 	// Stream Deck+ dial carousel state
 	dialSettings map[string]*dialActionSettings
 	dialStates   map[string]*dialState
-}
-
-type sensorResult struct {
-	sensors []hwsensorsservice.Sensor
-	err     error
 }
 
 type divisorCacheEntry struct {
@@ -115,227 +92,11 @@ func pollTimeCacheTTLForInterval(interval time.Duration) time.Duration {
 	return ttl
 }
 
-// bridgeBinaryName returns the sensor bridge binary. Windows runs the real
-// HWiNFO shared-memory bridge; other platforms exist only for the test
-// harness, which ships a mock bridge serving the same gRPC interface.
-func bridgeBinaryName() string {
-	if runtime.GOOS == "windows" {
-		return "./hwinfo-bridge.exe"
-	}
-	return "./mock-bridge"
-}
-
-// startBridgeClientLocked starts the sensor bridge. Caller must hold rt.mu write lock.
-func (p *Plugin) startBridgeClientLocked(rt *bridgeRuntime) error {
-	cmd := exec.Command(bridgeBinaryName())
-
-	client := plugin.NewClient(&plugin.ClientConfig{
-		HandshakeConfig:  hwsensorsservice.Handshake,
-		Plugins:          hwsensorsservice.PluginMap,
-		Cmd:              cmd,
-		AllowedProtocols: []plugin.Protocol{plugin.ProtocolGRPC},
-		AutoMTLS:         true,
-	})
-
-	rpcClient, err := client.Client()
-	if err != nil {
-		return err
-	}
-
-	g, err := newProcessExitGroup()
-	if err == nil {
-		if attachProcessToJob(g, cmd.Process) == nil {
-			rt.peg = g
-		}
-	}
-
-	raw, err := rpcClient.Dispense("hwinfoplugin")
-	if err != nil {
-		return err
-	}
-
-	rt.c = client
-	rt.hw = raw.(hwsensorsservice.HardwareService)
-	return nil
-}
-
-// restartBridge kills and restarts the sensor bridge.
-func (p *Plugin) restartBridge(rt *bridgeRuntime) {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	if rt.c != nil {
-		rt.c.Kill()
-	}
-	_ = p.startBridgeClientLocked(rt)
-}
-
-// sensorsWithTimeout fetches sensors from the bridge.
-func (p *Plugin) sensorsWithTimeout(d time.Duration) ([]hwsensorsservice.Sensor, error) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return nil, fmt.Errorf("HWiNFO bridge not ready")
-	}
-	ch := make(chan sensorResult, 1)
-	go func() {
-		s, err := hw.Sensors()
-		ch <- sensorResult{sensors: s, err: err}
-	}()
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case res := <-ch:
-		return res.sensors, res.err
-	case <-timer.C:
-		return nil, fmt.Errorf("sensors timeout")
-	}
-}
-
-// getReading fetches a reading from the bridge.
-func (p *Plugin) getReading(suid string, rid int32) (hwsensorsservice.Reading, []hwsensorsservice.Reading, error) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return nil, nil, fmt.Errorf("HWiNFO bridge not ready")
-	}
-	rbs, err := hw.ReadingsForSensorID(suid)
-	if err != nil {
-		return nil, nil, fmt.Errorf("getReading ReadingsBySensor failed: %v", err)
-	}
-	for _, r := range rbs {
-		if r.ID() == rid {
-			return r, rbs, nil
-		}
-	}
-	return nil, rbs, fmt.Errorf("ReadingID does not exist: %s", suid)
-}
-
-// getCachedPollTime returns the cached poll time from the bridge.
-func (p *Plugin) getCachedPollTime() (uint64, error) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return 0, fmt.Errorf("HWiNFO bridge not ready")
-	}
-
-	p.mu.RLock()
-	cacheTTL := p.pollTimeCacheTTL
-	if cacheTTL == 0 {
-		cacheTTL = defaultPollInterval
-	}
-	if !rt.cachedAt.IsZero() && time.Since(rt.cachedAt) < cacheTTL {
-		pt := rt.cachedPollTime
-		p.mu.RUnlock()
-		return pt, nil
-	}
-	p.mu.RUnlock()
-
-	pollTime, err := hw.PollTime()
-
-	p.mu.Lock()
-	if err != nil {
-		rt.cachedPollTime = 0
-		rt.cachedAt = time.Now()
-		p.mu.Unlock()
-		return 0, err
-	}
-	rt.cachedPollTime = pollTime
-	rt.cachedAt = time.Now()
-	p.mu.Unlock()
-
-	return pollTime, nil
-}
-
-// invalidatePollCacheForRuntime clears the poll time cache.
-// Caller must hold p.mu write lock.
-func invalidatePollCacheForRuntime(rt *bridgeRuntime) {
-	rt.cachedPollTime = 0
-	rt.cachedAt = time.Time{}
-	rt.cachedSources = nil
-	rt.cachedSourcesAt = time.Time{}
-}
-
-// getCachedSources returns the bridge's source list, cached like PollTime.
-func (p *Plugin) getCachedSources() ([]hwsensorsservice.Source, error) {
-	rt := p.bridge
-	rt.mu.RLock()
-	hw := rt.hw
-	rt.mu.RUnlock()
-	if hw == nil {
-		return nil, fmt.Errorf("HWiNFO bridge not ready")
-	}
-
-	p.mu.RLock()
-	cacheTTL := p.pollTimeCacheTTL
-	if cacheTTL == 0 {
-		cacheTTL = defaultPollInterval
-	}
-	if !rt.cachedSourcesAt.IsZero() && time.Since(rt.cachedSourcesAt) < cacheTTL {
-		sources := rt.cachedSources
-		p.mu.RUnlock()
-		return sources, nil
-	}
-	p.mu.RUnlock()
-
-	sources, err := hw.Sources()
-
-	p.mu.Lock()
-	if err != nil {
-		rt.cachedSources = nil
-		rt.cachedSourcesAt = time.Now()
-		p.mu.Unlock()
-		return nil, err
-	}
-	rt.cachedSources = sources
-	rt.cachedSourcesAt = time.Now()
-	p.mu.Unlock()
-
-	return sources, nil
-}
-
-// pollTimeForUID returns the poll time that gates rendering for a sensor
-// UID: the local poll time for plain UIDs, the owning source's poll time for
-// source-qualified (remote) UIDs. A missing or unavailable source is an
-// error, so callers fall through to their existing unavailable handling.
-func (p *Plugin) pollTimeForUID(uid string) (uint64, error) {
-	sourceID, _ := hwsensorsservice.SplitSensorUID(uid)
-	if sourceID == hwsensorsservice.LocalSourceID {
-		return p.getCachedPollTime()
-	}
-
-	sources, err := p.getCachedSources()
-	if err != nil {
-		return 0, err
-	}
-	for _, s := range sources {
-		if s.ID() == sourceID {
-			if !s.Available() {
-				return 0, fmt.Errorf("source %s unavailable", sourceID)
-			}
-			return s.PollTime(), nil
-		}
-	}
-	return 0, fmt.Errorf("source %s not present", sourceID)
-}
-
-// startBridgeClient acquires rt.mu and starts the bridge.
-func (p *Plugin) startBridgeClient(rt *bridgeRuntime) error {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	return p.startBridgeClientLocked(rt)
-}
-
 // NewPlugin creates an instance and initializes the plugin
 func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 	p := &Plugin{
 		am:                newActionManager(defaultPollInterval),
-		bridge:            &bridgeRuntime{},
+		backend:           newBridgeBackend(),
 		graphs:            make(map[string]*graph.Graph),
 		lastPollTime:      make(map[string]uint64),
 		lastRenderTime:    make(map[string]time.Time),
@@ -375,39 +136,13 @@ func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 
 // RunForever starts the plugin and waits for events, indefinitely
 func (p *Plugin) RunForever() error {
-	defer func() {
-		rt := p.bridge
-		rt.mu.Lock()
-		if rt.c != nil {
-			rt.c.Kill()
-		}
-		if rt.peg != nil {
-			_ = rt.peg.dispose()
-		}
-		rt.mu.Unlock()
-	}()
+	defer p.backend.Stop()
 
 	p.sd.SetDelegate(p)
 	p.am.Run(p.updateTiles, p.updateAuxTiles)
 
-	// Watch-dog: start the bridge and restart it when it exits.
-	go func() {
-		for {
-			rt := p.bridge
-			rt.mu.RLock()
-			needsStart := rt.hw == nil
-			needsRestart := !needsStart && rt.c != nil && rt.c.Exited()
-			rt.mu.RUnlock()
-
-			if needsStart || needsRestart {
-				if err := p.startBridgeClient(rt); err != nil {
-					log.Printf("startBridgeClient failed: %v\n", err)
-				}
-			}
-			time.Sleep(1 * time.Second)
-		}
-	}()
-
+	// The backend is started by OnDidReceiveGlobalSettings: OnConnected asks
+	// for the global settings and Stream Deck answers with them.
 	err := p.sd.Connect()
 	if err != nil {
 		return fmt.Errorf("StreamDeck Connect: %v", err)
@@ -533,25 +268,6 @@ func (p *Plugin) getCachedDivisor(context, raw string) (float64, error) {
 	return fdiv, nil
 }
 
-// sourceStaleAfter is how old a source's poll time may be before its values
-// count as gone.
-const sourceStaleAfter = 5 * time.Second
-
-// pollTimeFresh reports whether a poll time is set and recent.
-func pollTimeFresh(pollTime uint64) bool {
-	return pollTime != 0 && time.Since(time.Unix(0, int64(pollTime))) <= sourceStaleAfter
-}
-
-// freshPollTimeForUID returns the poll time of the source behind a sensor
-// UID, local or remote, and whether that source is present and still polling.
-func (p *Plugin) freshPollTimeForUID(uid string) (uint64, bool) {
-	pollTime, err := p.pollTimeForUID(uid)
-	if err != nil || !pollTimeFresh(pollTime) {
-		return 0, false
-	}
-	return pollTime, true
-}
-
 // tileSources is the availability of a multi-slot tile, judged on the sources
 // its own slots read (#141).
 type tileSources struct {
@@ -675,13 +391,13 @@ func (p *Plugin) updateTiles(data *actionData) {
 	s := data.settings
 	forceUpdate := p.consumeThresholdDirty(data.context)
 
-	pollTime, err := p.pollTimeForUID(s.SensorUID)
+	pollTime, staleAfter, err := p.sourcePollForUID(s.SensorUID)
 	if err != nil {
 		log.Printf("PollTime failed: %v\n", err)
 		showUnavailable()
 		return
 	}
-	if pollTime == 0 || time.Since(time.Unix(0, int64(pollTime))) > 5*time.Second {
+	if !pollTimeFresh(pollTime, staleAfter) {
 		showUnavailable()
 		return
 	}

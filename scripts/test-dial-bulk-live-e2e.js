@@ -148,8 +148,12 @@ async function main() {
   if (!seed) return noData(LABEL, "no multi-instance reading in the live catalog");
   const seedCat = norm(seed.category);
   // Independent completeness reference: every same-category sensor carrying this reading.
+  // The rule stays on the seed's source: the same sensors of another source
+  // (another machine, or the default profile under its own id) do not match.
+  const sourceOf = (uid) => { const i = uid.indexOf("::"); return i >= 0 ? uid.slice(0, i) : ""; };
   const expectedSensors = new Set(
-    readings.filter((r) => norm(r.category) === seedCat && norm(r.label) === norm(seed.label)).map((r) => r.sensorUid)
+    readings.filter((r) => sourceOf(r.sensorUid) === sourceOf(seed.sensorUid) &&
+      norm(r.category) === seedCat && norm(r.label) === norm(seed.label)).map((r) => r.sensorUid)
   );
   if (expectedSensors.size < 2) {
     return noData(LABEL, "the multi-instance reading is not cross-sensor in one category");

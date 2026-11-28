@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 	"github.com/moeilijk/hwinfo-streamdeck/pkg/streamdeck"
 )
 
@@ -124,6 +125,7 @@ func newGSPlugin(t *testing.T) (*Plugin, *gsRecorder) {
 	rec := newGSRecorder(t)
 	p := &Plugin{
 		sd:                rec.sd,
+		backend:           nopBackend{},
 		am:                newActionManager(2 * time.Second),
 		globalSettings:    globalSettings{PollInterval: 2000},
 		lastPollTime:      map[string]uint64{},
@@ -135,6 +137,23 @@ func newGSPlugin(t *testing.T) (*Plugin, *gsRecorder) {
 	rec.take()
 	return p, rec
 }
+
+// nopBackend is a source backend without sources, for tests that only
+// exercise the global settings.
+type nopBackend struct{}
+
+func (nopBackend) Start() error { return nil }
+func (nopBackend) Stop()        {}
+func (nopBackend) Sources(time.Duration) ([]hwsensorsservice.Source, error) {
+	return nil, fmt.Errorf("no sources")
+}
+func (nopBackend) Sensors(time.Duration) ([]hwsensorsservice.Sensor, error) {
+	return nil, fmt.Errorf("no sources")
+}
+func (nopBackend) Readings(string, time.Duration) ([]hwsensorsservice.Reading, error) {
+	return nil, fmt.Errorf("no sources")
+}
+func (nopBackend) Restart(string) {}
 
 func receiveGlobalSettings(p *Plugin, raw string) {
 	msg := json.RawMessage(raw)

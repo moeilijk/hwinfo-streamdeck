@@ -26,6 +26,9 @@ message Source {
   string name = 2;
   uint64 pollTime = 3;
   bool available = 4;
+  // pollPeriod is how often the source updates its poll time, in
+  // nanoseconds; 0 when the source does not report it.
+  uint64 pollPeriod = 5;
 }
 
 message SensorIDRequest { string id = 1; }

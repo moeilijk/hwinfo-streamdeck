@@ -3,6 +3,7 @@ package hwsensorsservice
 import (
 	"context"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc"
 
@@ -39,6 +40,9 @@ type Source interface {
 	Name() string
 	PollTime() uint64
 	Available() bool
+	// PollPeriod is how often the source updates its poll time; 0 when the
+	// source does not report it.
+	PollPeriod() time.Duration
 }
 
 // HardwareServicePlugin is the implementation of plugin.GRPCPlugin so we can serve/consume this.
@@ -144,6 +148,10 @@ func (s source) PollTime() uint64 {
 
 func (s source) Available() bool {
 	return s.Source.GetAvailable()
+}
+
+func (s source) PollPeriod() time.Duration {
+	return time.Duration(s.Source.GetPollPeriod())
 }
 
 type reading struct {

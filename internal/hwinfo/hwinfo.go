@@ -120,6 +120,15 @@ func (s *SharedMemory) PollTime() uint64 {
 	return uint64(*(*C.__time64_t)(addr))
 }
 
+// PollingPeriod is HWiNFO's current sensor polling period in milliseconds,
+// 0 for layouts before revision 1, which do not carry it.
+func (s *SharedMemory) PollingPeriod() uint32 {
+	if s.Revision() < 1 {
+		return 0
+	}
+	return uint32(s.shmem.dwPollingPeriod)
+}
+
 // OffsetOfSensorSection offset of the Sensor section from beginning of HWiNFO_SENSORS_SHARED_MEM2
 func (s *SharedMemory) OffsetOfSensorSection() int {
 	return int(s.shmem.dwOffsetOfSensorSection)

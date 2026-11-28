@@ -157,7 +157,7 @@ func newTileFixture(t *testing.T) *tileFixture {
 	rec := newSDRecorder(t)
 	hw := &tileHW{}
 	p := &Plugin{
-		bridge:            &bridgeRuntime{hw: hw},
+		backend:           &bridgeBackend{hw: hw},
 		sd:                rec.sd,
 		lastPollTime:      map[string]uint64{},
 		lastRenderTime:    map[string]time.Time{},
@@ -190,9 +190,7 @@ func (f *tileFixture) poll(localLive, remoteLive bool) {
 		remote = uint64(f.tick.UnixNano())
 	}
 	f.hw.set(local, remote)
-	f.p.mu.Lock()
-	invalidatePollCacheForRuntime(f.p.bridge)
-	f.p.mu.Unlock()
+	f.p.invalidateSourceCache()
 }
 
 func (f *tileFixture) composite(ctx string, uids ...string) {

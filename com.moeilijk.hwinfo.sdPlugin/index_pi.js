@@ -217,7 +217,7 @@ function sourceOfUid(uid) {
 }
 
 // The Source filter only appears when the bridge reports more than one
-// source (i.e. HWiNFO monitors remote machines); with just the local
+// source; with just the local
 // machine it stays hidden and filtering is disabled.
 function selectedSourceFilter() {
   if (!currentSources || currentSources.length <= 1) {
@@ -227,7 +227,14 @@ function selectedSourceFilter() {
   return el ? el.value : null;
 }
 
+function chooseTileSource(sourceID) {
+  sendValueToPlugin(sourceID, "setTileSource");
+  sendValueToPlugin("propertyInspectorConnected", "property_inspector");
+}
+
 function renderSourceFilter() {
+  var tileSettings = currentSensorSettings || {};
+  renderTileSourceSelect(currentSources, tileSettings.sensorUid ? [tileSettings.sensorUid] : [], chooseTileSource);
   var row = document.querySelector("#sourceFilterRow");
   var heading = document.querySelector("#sourceHeading");
   var el = document.querySelector("#sourceFilter");
@@ -263,6 +270,10 @@ function renderSourceFilter() {
     el.dataset.bound = "1";
     el.addEventListener("change", function () {
       el.dataset.userChoice = "1";
+      // The catalog carries the readings of one source; ask for this one's.
+      if (currentCatalog && currentCatalog.source !== el.value) {
+        sendValueToPlugin(el.value, "requestCatalogSource");
+      }
       renderSensorOptions(false);
     });
   }

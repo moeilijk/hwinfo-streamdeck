@@ -460,6 +460,55 @@ function testDisplayOptionControlsTolerateMissingElements() {
   assert(sent.length === 0, "nothing must be sent when the controls are absent");
 }
 
+// "Tile source" on a Reading tile: the tile's source is selected, and a
+// choice moves the tile through the plugin and reloads the inspector.
+function testReadingTileSourceChoice() {
+  const tileSource = new FakeSelect();
+  const tileSourceRow = new FakeElement({ style: {} });
+  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", {
+    elementsById: { tileSource, tileSourceRow },
+  });
+  const sent = [];
+  sandbox.websocket = { readyState: 1, send(m) { sent.push(JSON.parse(m)); } };
+  vm.runInContext("currentSources = [{ id: '', name: 'Default' }, { id: 'pc2', name: 'PC 2' }]; currentSensorSettings = { sensorUid: 'pc2::/cpu' };", sandbox);
+  sandbox.renderSourceFilter();
+  assert(tileSourceRow.style.display === "", "tile source row is shown with two sources");
+  assert(tileSource.options.find((o) => o.selected).value === "pc2", "the tile's source is selected");
+  tileSource.selectedIndex = 0;
+  tileSource.onchange();
+  const move = sent.find((m) => m.payload && m.payload.setTileSource !== undefined);
+  assert(move && move.payload.setTileSource === "", "choosing Default sends setTileSource with the primary source");
+  assert(sent.some((m) => m.payload && m.payload.property_inspector === "propertyInspectorConnected"), "the inspector reloads");
+}
+
+// The catalog carries the readings of one source; choosing another source in
+// the Source filter asks the plugin for that source's readings.
+function testSourceFilterAsksForThatSourcesReadings() {
+  const sourceFilter = new FakeSelect();
+  const sandbox = loadScriptSandbox("com.moeilijk.hwinfo.sdPlugin/index_pi.js", {
+    querySelectors: {
+      "#sourceFilter": sourceFilter,
+      "#sourceFilterRow": new FakeElement({ style: {} }),
+      "#sourceHeading": new FakeElement({ style: {} }),
+    },
+  });
+  const sent = [];
+  sandbox.websocket = { readyState: 1, send(m) { sent.push(JSON.parse(m)); } };
+  vm.runInContext("currentSources = [{ id: '', name: 'Default' }, { id: 'pc2', name: 'PC 2' }];" +
+    "currentCatalog = { source: '', sensors: [], readings: [] }; currentSensorSettings = { sensorUid: '/cpu' };", sandbox);
+  sandbox.renderSensorOptions = () => {};
+  sandbox.renderSourceFilter();
+  sourceFilter.value = "pc2";
+  sourceFilter.trigger("change");
+  const ask = sent.find((m) => m.payload && m.payload.requestCatalogSource !== undefined);
+  assert(ask && ask.payload.requestCatalogSource === "pc2", "choosing PC 2 asks for its readings");
+
+  sent.length = 0;
+  vm.runInContext("currentCatalog.source = 'pc2';", sandbox);
+  sourceFilter.trigger("change");
+  assert(!sent.some((m) => m.payload && m.payload.requestCatalogSource !== undefined), "no request for the source already loaded");
+}
+
 function main() {
   testNormalizeSnoozeDurations();
   testApplySnoozeDurationsToUI();
@@ -473,7 +522,9 @@ function main() {
   testDisplayOptionCheckboxesRestoreFromSettings();
   testDisplayOptionCheckboxesSendPayload();
   testDisplayOptionControlsTolerateMissingElements();
-  process.stdout.write("reading-pi tests ok (12 cases)\n");
+  testReadingTileSourceChoice();
+  testSourceFilterAsksForThatSourcesReadings();
+  process.stdout.write("reading-pi tests ok (14 cases)\n");
 }
 
 main();

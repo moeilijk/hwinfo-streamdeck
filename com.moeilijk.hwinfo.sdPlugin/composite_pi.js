@@ -121,7 +121,7 @@ function sourceOfUid(uid) {
 }
 
 // The Source filter only appears when the bridge reports more than one
-// source (i.e. HWiNFO monitors remote machines). It filters the sensor
+// source. It filters the sensor
 // dropdowns of all slots; the stored uids carry the source themselves.
 function selectedSourceFilter() {
   if (!allSources || allSources.length <= 1) return null;
@@ -137,7 +137,24 @@ function firstConfiguredSource() {
   return "";
 }
 
+// The sensor UIDs of the configured slots, for the "Tile source" choice.
+function tileUids() {
+  var n = currentSettings.slotCount || 0;
+  var slots = currentSettings.slots || [];
+  var out = [];
+  for (var i = 0; i < n && i < slots.length; i++) {
+    if (slots[i] && slots[i].sensorUid) out.push(slots[i].sensorUid);
+  }
+  return out;
+}
+
+function chooseTileSource(sourceID) {
+  sendValueToPlugin(sourceID, "setTileSource");
+  sendValueToPlugin("propertyInspectorConnected", "property_inspector");
+}
+
 function renderSourceFilter() {
+  renderTileSourceSelect(allSources, tileUids(), chooseTileSource);
   var row = byId("sourceFilterRow");
   var heading = byId("sourceHeading");
   var el = byId("sourceFilter");

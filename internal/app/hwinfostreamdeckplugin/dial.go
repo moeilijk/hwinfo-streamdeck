@@ -67,6 +67,7 @@ var dialPageColorPalette = []struct {
 
 func decodeDialSettings(raw *json.RawMessage) (dialActionSettings, error) {
 	var s dialActionSettings
+	raw, _ = convertStoredSources(raw)
 	if raw != nil && *raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err
@@ -1020,8 +1021,8 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 	g := state.graphs[index]
 	// A poll time that stopped advancing is as gone as a missing one: the
 	// page must not keep rendering the last values (#141).
-	pollTime, err := p.pollTimeForUID(page.SensorUID)
-	if err != nil || !pollTimeFresh(pollTime) {
+	_, fresh := p.freshPollTimeForUID(page.SensorUID)
+	if !fresh {
 		if active {
 			render.messageTitle = "HWiNFO Dial"
 			if sourceID, _ := hwsensorsservice.SplitSensorUID(page.SensorUID); sourceID != hwsensorsservice.LocalSourceID {
@@ -1269,6 +1270,13 @@ func (p *Plugin) handleDialWillAppear(event *streamdeck.EvWillAppear) {
 	p.dialSettings[event.Context] = &settings
 	p.dialStates[event.Context] = state
 	p.mu.Unlock()
+	// Settings stored in an older format are written back converted, so
+	// the inspector reads the current format.
+	if _, converted := convertStoredSources(event.Payload.Settings); converted {
+		if err := p.sd.SetSettings(event.Context, &settings); err != nil {
+			log.Printf("dial willAppear SetSettings converted: %v\n", err)
+		}
+	}
 	if err := p.sd.SetFeedbackLayout(event.Context, "$A0"); err != nil {
 		log.Printf("dial setFeedbackLayout: %v", err)
 	}
@@ -1293,10 +1301,14 @@ func (p *Plugin) handleDialPropertyInspectorConnected(event *streamdeck.EvSendTo
 	copy(globals, p.globalSettings.GlobalThresholds)
 	p.mu.RUnlock()
 
-	sensors, err := p.sensorsWithTimeout(2 * time.Second)
+	sensors, err := p.sensors()
 	if err != nil {
 		log.Printf("dial PI sensors: %v", err)
-		go p.restartBridge(p.bridge)
+		uids := make([]string, 0, len(settingsCopy.Pages))
+		for _, page := range settingsCopy.Pages {
+			uids = append(uids, page.SensorUID)
+		}
+		go p.restartSourcesOf(uids...)
 		_ = p.sd.SendToPropertyInspector(event.Action, event.Context, evStatus{Error: true, Message: "HWiNFO Unavailable"})
 		return
 	}

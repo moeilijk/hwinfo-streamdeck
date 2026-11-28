@@ -73,9 +73,9 @@ const catalog = {
 const $ = (win, id) => win.document.getElementById(id);
 const fire = (win, el, t) => el.dispatchEvent(new win.Event(t, { bubbles: true }));
 
-function select(win, sensorUid, readingId) {
+function select(win, sensorUid, readingId, cat = catalog) {
   win.currentSettings = { activeIndex: 0, pages: [], sourceProfileId: "" };
-  win.currentCatalog = catalog;
+  win.currentCatalog = cat;
   win.pageSelectionDraft = { sensorUid: sensorUid, readingId: "" };
   win.renderSelectedPageSelection();
   $(win, "pageSensorSelect").value = sensorUid;
@@ -135,6 +135,26 @@ test("'This reading on matching sensors' adds distinguishable, sensor-qualified 
     "pages " + JSON.stringify(titles)
   );
   assert.strictEqual(new Set(titles).size, titles.length, "titles distinct");
+});
+
+// The same sensors of another source (another machine, or the default
+// profile listed once more under its own id) stay out of the match.
+test("'This reading on matching sensors' stays on the seed's source", () => {
+  const win = bootPi();
+  const other = JSON.parse(JSON.stringify(catalog));
+  ["/storage/sda", "/storage/sdb"].forEach((uid) => {
+    other.sensors.push({ uid: "pc2::" + uid, name: "PC 2 " + uid, category: "disk", source: "pc2" });
+  });
+  other.readings.push({ id: "10", sensorUid: "pc2::/storage/sda", label: "Read", type: "Throughput", unit: "B/s", category: "disk" });
+  other.readings.push({ id: "11", sensorUid: "pc2::/storage/sdb", label: "Read", type: "Throughput", unit: "B/s", category: "disk" });
+  select(win, "/storage/sda", "10", other);
+  preview(win, "matching-category");
+  assert.ok(!previewLabels(win).some((l) => l.indexOf("PC 2") !== -1), "another source must not appear: " + JSON.stringify(previewLabels(win)));
+  assert.strictEqual(previewLabels(win).length, 3, "the three disks of the seed's source: " + JSON.stringify(previewLabels(win)));
+
+  select(win, "pc2::/storage/sda", "10", other);
+  preview(win, "matching-category");
+  assert.deepStrictEqual(previewLabels(win).slice().sort(), ["PC 2 /storage/sda — Read", "PC 2 /storage/sdb — Read"], "seed on pc2 matches pc2 only: " + JSON.stringify(previewLabels(win)));
 });
 
 test("a rule with no matches shows a clear hint, not a silent empty list", () => {
