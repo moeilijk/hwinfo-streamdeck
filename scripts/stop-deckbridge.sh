@@ -21,6 +21,10 @@
 # Exits 1 when something is still running or a port is still held afterwards.
 set -uo pipefail
 
+# The emulator is shared with other projects: wait for a run that is using it.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/deckbridge-lock.sh"
+deckbridge_lock exclusive
+
 deckbridge_dir="${DECKBRIDGE_DIR:-$HOME/projects/GitHub/DeckBridge}"
 plugins_dir="${DECKBRIDGE_PLUGINS_DIR:-$HOME/.config/DeckBridge/plugins}"
 daemon_port="${DECKBRIDGE_PORT:-34075}"

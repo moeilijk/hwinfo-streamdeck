@@ -52,6 +52,13 @@ verify:
 	$(GOTARGETENV) $(CGOWINENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo-bridge.exe ./cmd/hwinfo-bridge
 	$(GOCMD) test $$($(GOCMD) list ./... 2>/dev/null | grep -v 'cmd/hwinfo_streamdeck_plugin\|cmd/hwinfo_debugger\|app/hwinfostreamdeckplugin')
 	bash scripts/verify-settings-pi.sh
+	python3 scripts/test-manifest-action-names.py
+	bash scripts/test-av-check-files.sh
+	node scripts/test-av-online-check.js
+	bash scripts/test-deckbridge-lock.sh
+	bash scripts/test-defender-vm-lock.sh
+	python3 scripts/test-defender-vm-summary.py
+	bash scripts/test-fix-settings-title-alignment.sh
 	streamdeck validate $(SDPLUGINDIR)
 
 # The artifact carries the manifest version in its filename. Verified against

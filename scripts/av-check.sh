@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Antivirus check for a release package (issue #116).
+# Antivirus check for a release package (lhm-streamdeck #93, hwinfo-streamdeck #116).
 #
-# Scans the .streamDeckPlugin package and the hwinfo.exe / hwinfo-bridge.exe
-# it contains:
+# Scans a .streamDeckPlugin package and the executables it contains (every
+# PE or ELF file directly inside the .sdPlugin directory, whatever its name):
 #   1. Microsoft Defender engine with current definitions, offline, via
 #      scripts/defender-scan.sh. Always runs and is the hard gate.
-#   2. VirusTotal hash lookup via scripts/virustotal-file.js when VT_API_KEY
-#      is set (upload only with --upload).
+#   2. VirusTotal hash lookup via scripts/virustotal-file.js when
+#      VIRUSTOTAL_APIKEY is set (upload only with --upload).
 #   3. OPSWAT MetaDefender Cloud and Kaspersky OpenTIP via
 #      scripts/av-online-check.js when their keys are set (upload only with
 #      --upload).
@@ -16,11 +16,13 @@
 # with other projects; KEY=value lines; the file stays outside the repository).
 #
 # Usage: scripts/av-check.sh [--upload] [--reanalyze] [--offline] [--update] [package]
-#   package    defaults to the newest build/com.moeilijk.hwinfo-*.streamDeckPlugin
-#   --upload   allow submitting unknown files to the online services
-#   --reanalyze ask VirusTotal to rescan files it already knows (no upload)
-#   --offline  skip the online services
-#   --update   force a definitions download for the Defender scan
+#        scripts/av-check.sh --list-files [package]
+#   package      defaults to the newest build/com.moeilijk.hwinfo-*.streamDeckPlugin
+#   --upload     allow submitting unknown files to the online services
+#   --reanalyze  ask VirusTotal to rescan files it already knows (no upload)
+#   --offline    skip the online services
+#   --update     force a definitions download for the Defender scan
+#   --list-files only print the files that would be scanned, one per line
 # Exit: 0 clean, 10 at least one detection, 1 a scan could not be completed.
 set -uo pipefail
 
@@ -32,13 +34,14 @@ if [ -r "$env_file" ]; then
   set -a; . "$env_file"; set +a
 fi
 
-upload=0; offline=0; reanalyze=0; update=()
+upload=0; offline=0; reanalyze=0; listonly=0; update=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --upload) upload=1; shift ;;
     --reanalyze) reanalyze=1; shift ;;
     --offline) offline=1; shift ;;
     --update) update=(--update); shift ;;
+    --list-files) listonly=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 1 ;;
     *) break ;;
   esac
@@ -53,16 +56,35 @@ fi
 pkg=$(readlink -f "$pkg")
 pkgname=$(basename "$pkg" .streamDeckPlugin)
 
-stamp=$(date +%Y%m%d-%H%M%S)
-report="$ROOT/build/av-reports/$pkgname-$stamp"
-mkdir -p "$report"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Extract the two executables from the package.
-unzip -q -j -o "$pkg" 'com.moeilijk.hwinfo.sdPlugin/hwinfo.exe' 'com.moeilijk.hwinfo.sdPlugin/hwinfo-bridge.exe' -d "$work" \
-  || { echo "package does not contain hwinfo.exe and hwinfo-bridge.exe" >&2; exit 1; }
-files=("$pkg" "$work/hwinfo.exe" "$work/hwinfo-bridge.exe")
+# Extract the executables: entries directly inside the .sdPlugin directory
+# whose content is a PE ("MZ") or ELF image. Names are not assumed, so a
+# binary that does not belong in the package is scanned as well.
+files=("$pkg")
+while IFS= read -r entry; do
+  unzip -q -j -o "$pkg" "$entry" -d "$work" || { echo "cannot extract $entry from $pkg" >&2; exit 1; }
+  f="$work/$(basename "$entry")"
+  magic=$(head -c 4 "$f" | od -An -c | tr -d ' ')
+  case "$magic" in
+    MZ*|177ELF) files+=("$f") ;;
+    *) rm -f "$f" ;;
+  esac
+done < <(unzip -Z1 "$pkg" | grep -E '^[^/]+\.sdPlugin/[^/]+$')
+if [ ${#files[@]} -lt 2 ]; then
+  echo "package contains no executables directly inside its .sdPlugin directory: $pkg" >&2
+  exit 1
+fi
+
+if [ $listonly = 1 ]; then
+  printf '%s\n' "${files[@]}" | sed "s|^$work/||"
+  exit 0
+fi
+
+stamp=$(date +%Y%m%d-%H%M%S)
+report="$ROOT/build/av-reports/$pkgname-$stamp"
+mkdir -p "$report"
 
 {
   echo "# Antivirus check: $pkgname"
@@ -124,7 +146,7 @@ else
   note "## VirusTotal"
   note ""
   if [ -z "${VT_API_KEY:-${VIRUSTOTAL_API_KEY:-${VIRUSTOTAL_APIKEY:-}}}" ]; then
-    note "Skipped: VT_API_KEY not set."
+    note "Skipped: VIRUSTOTAL_APIKEY not set."
   else
     vtopts=()
     [ $upload = 1 ] && vtopts=(--upload-missing --wait)

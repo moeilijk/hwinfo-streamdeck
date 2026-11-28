@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Unattended Windows 11 Pro installation for the Defender test VM
-  (scripts/defender-vm.sh, issue #116). Placeholders @@PASSWORD@@ are filled in
+  (scripts/defender-vm.sh, lhm-streamdeck #93, hwinfo-streamdeck #116). Placeholders @@PASSWORD@@ are filled in
   by the script; the first-logon script lives next to this file on the same
   small ISO and installs OpenSSH so the host can drive the VM afterwards.
   No product key is activated: the generic Pro key only selects the edition.

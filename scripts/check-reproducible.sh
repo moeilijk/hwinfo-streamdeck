@@ -6,6 +6,11 @@
 # in both with the Makefile's build flags, and fails when the bytes differ.
 # That covers both things a release relies on: the binaries do not depend on
 # the build path, and not on the commit they are built from.
+#
+# The flags come from the Makefile and never from the environment, so a stray
+# variable cannot change them unnoticed. To measure what other flags do, give
+# them on the make command line, where they are visible and reach this script
+# through MAKEFLAGS: make reproducible GOBUILDFLAGS=
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,7 +43,7 @@ build() {
   )
 }
 
-echo "build flags: $flags"
+echo "build flags: ${flags:-<none>}"
 build "$work/one/src" "$work/one"
 build "$work/two/nested/deeper/src" "$work/two"
 

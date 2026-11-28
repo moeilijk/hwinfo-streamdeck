@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Disposable Windows 11 VM with the real Microsoft Defender, cloud protection
-# included, on QEMU/KVM (issue #116). Runs entirely from Linux/WSL: no Hyper-V,
+# included, on QEMU/KVM (lhm-streamdeck #93, hwinfo-streamdeck #116). Runs entirely from Linux/WSL: no Hyper-V,
 # no UAC, no Windows-side scripts. The host talks to the VM over ssh (OpenSSH
 # server installed by scripts/defender-vm/firstlogon.ps1 during the unattended
 # installation) and to QEMU over QMP.
@@ -66,6 +66,22 @@ CLEAN_STAMP="$VMDIR/clean.stamp"
 log() { echo "defender-vm: $*" >&2; }
 die() { log "$*"; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing tool: $1"; }
+
+# The VM directory is shared by every project that uses this script, and there
+# is one VM, one ssh port and one C:\avscan in it. A second run at the same
+# time would discard the first run's VM as a leftover and the two would clear
+# each other's files, which the report then shows as "removed by real-time
+# protection". So a run takes this lock and a second one waits for it. The
+# lock is on a file descriptor of this script only: the VM and its TPM are
+# started without it, so a VM that outlives its script does not hold the lock.
+lock_vm() {
+  mkdir -p "$VMDIR"
+  exec 9>"$VMDIR/lock"
+  if ! flock -n 9; then
+    log "another defender-vm run is using $VMDIR, waiting for it to finish"
+    flock 9
+  fi
+}
 
 qmp() {
   # qmp <command> [json-arguments]
@@ -245,7 +261,7 @@ start_vm() {
   [ -r /dev/kvm ] && [ -w /dev/kvm ] || die "/dev/kvm not accessible (is $USER in group kvm?)"
   mkdir -p "$tpmdir"
   swtpm socket --tpmstate "dir=$tpmdir" --ctrl "type=unixio,path=$tpmdir/swtpm.sock" --tpm2 \
-    --log "file=$tpmdir/swtpm.log,level=1" --daemon --pid "file=$tpmdir/swtpm.pid"
+    --log "file=$tpmdir/swtpm.log,level=1" --daemon --pid "file=$tpmdir/swtpm.pid" 9>&-
   local display=(-display none)
   # ",to=9" lets QEMU pick the first free display up to :9 (ports 5900-5909).
   [ -n "$VNC" ] && display+=(-vnc "$VNC,to=9")
@@ -265,7 +281,7 @@ start_vm() {
     -device qemu-xhci -device usb-tablet -vga std \
     "${display[@]}" \
     -qmp "unix:$QMP,server,nowait" -pidfile "$PIDFILE" \
-    "$@" >"$VMDIR/qemu.log" 2>&1 < /dev/null &
+    "$@" >"$VMDIR/qemu.log" 2>&1 < /dev/null 9>&- &
   disown
   local i; for i in $(seq 1 20); do [ -s "$PIDFILE" ] && break; sleep 0.5; done
   if ! vm_running; then
@@ -509,37 +525,7 @@ cmd_scan() {
   rm -rf "$RUN"
 
   local rc=0
-  python3 - "$out/report.json" "$out/summary.md" "$minsig" <<'PY' || rc=$?
-import json, sys
-r = json.load(open(sys.argv[1], encoding="utf-8-sig"))
-v, c, minsig = r["versions"], r["cloud"], sys.argv[3]
-ver = lambda x: tuple(int(n) for n in x.split("."))
-before = r.get("signatures_before", {}).get("version", "?")
-stale = bool(minsig) and ver(v["signatures"]) < ver(minsig)
-sig = f"signatures {v['signatures']} (updated {v.get('signatures_updated', '?')[:19]}, at boot {before}"
-sig += f", required at least {minsig}" if minsig else ""
-sig += ")"
-o = r.get("os", {})
-lines = ["# Defender VM scan", "",
-         f"- Windows {o.get('build', '?')} ({o.get('version', '?')}, {o.get('ui', '?')})",
-         f"- Platform {v['platform']}, engine {v['engine']}, {sig}, real-time protection {v['realtime']}",
-         f"- Cloud: MAPS {c['maps']}, sample submission {c['samples']}, block level {c['blocklevel']}",
-         f"- Cloud connection: {'ok' if 'ValidateMapsConnection successfully' in r['maps'] else 'NOT validated'}", ""]
-for f in r["files"]:
-    if not f["present_after_copy"]:
-        lines.append(f"- **{f['name']}**: removed by real-time protection on copy")
-    else:
-        lines.append(f"- **{f['name']}**: MpCmdRun exit {f.get('scan_exit')} ({'threat found' if f.get('scan_exit') == 2 else 'clean' if f.get('scan_exit') == 0 else 'error'})")
-if r["threats"]:
-    lines += ["", "## Detections"] + [f"- {t['threat']} on {t['resources']} at {t['time']}" for t in r["threats"]]
-if stale:
-    lines += ["", f"Result: FAILED, definitions {v['signatures']} are older than the required {minsig}; the verdict above does not count"]
-else:
-    lines += ["", f"Result: {'DETECTION' if r['detected'] else 'clean'}"]
-open(sys.argv[2], "w").write("\n".join(lines) + "\n")
-print("\n".join(lines))
-sys.exit(1 if stale else 10 if r["detected"] else 0)
-PY
+  python3 "$ASSETS/summary.py" "$out/report.json" "$out/summary.md" "$minsig" || rc=$?
   log "report: $out"
   return $rc
 }
@@ -573,14 +559,14 @@ cmd_destroy() {
 }
 
 case "${1:-}" in
-  create) shift; cmd_create "$@" ;;
-  prepare) shift; cmd_prepare "$@" ;;
-  clean) cmd_clean ;;
-  scan) shift; cmd_scan "$@" ;;
+  create) shift; lock_vm; cmd_create "$@" ;;
+  prepare) shift; lock_vm; cmd_prepare "$@" ;;
+  clean) lock_vm; cmd_clean ;;
+  scan) shift; lock_vm; cmd_scan "$@" ;;
   status) cmd_status ;;
   screenshot) shift; cmd_screenshot "$@" ;;
   ssh) shift; cmd_ssh "$@" ;;
   stop) cmd_stop ;;
-  destroy) cmd_destroy ;;
+  destroy) lock_vm; cmd_destroy ;;
   *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

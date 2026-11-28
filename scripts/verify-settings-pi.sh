@@ -2,6 +2,11 @@
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# The live tests below use the running emulator, which is shared with other
+# projects: keep it from being restarted or stopped under them.
+source "$root_dir/scripts/deckbridge-lock.sh"
+deckbridge_lock shared
 cd "$root_dir"
 
 echo "check: settings_pi.js syntax"

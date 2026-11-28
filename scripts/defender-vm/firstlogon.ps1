@@ -1,5 +1,5 @@
-# First-logon script for the Defender test VM (scripts/defender-vm.sh, issue
-# #116). Runs once, elevated, as the local "scan" account right after the
+# First-logon script for the Defender test VM (scripts/defender-vm.sh,
+# lhm-streamdeck #93, hwinfo-streamdeck #116). Runs once, elevated, as the local "scan" account right after the
 # unattended installation. It installs the OpenSSH server so the host can run
 # PowerShell in the VM over ssh with the key in @@PUBKEY@@, and switches off
 # sleep so the VM stays reachable. Everything is logged to C:\avscan.

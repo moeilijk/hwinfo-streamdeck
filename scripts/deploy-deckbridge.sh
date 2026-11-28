@@ -7,6 +7,10 @@
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# The emulator is shared with other projects: wait for a run that is using it.
+source "$root_dir/scripts/deckbridge-lock.sh"
+deckbridge_lock exclusive
 plugin_src="$root_dir/com.moeilijk.hwinfo.sdPlugin"
 plugin_dst="$HOME/.config/DeckBridge/plugins/com.moeilijk.hwinfo.sdPlugin"
 deckbridge_dir="$HOME/projects/GitHub/DeckBridge"
@@ -66,7 +70,7 @@ fi
 # ── start DeckBridge daemon ─────────────────────────────────────────────────
 echo "start: DeckBridge"
 cd "$deckbridge_dir"
-node dist/index.js >"$log_file" 2>&1 &
+node dist/index.js >"$log_file" 2>&1 8>&- &
 daemon_pid=$!
 
 # wait for dashboard URL to appear in log (max 15s)
