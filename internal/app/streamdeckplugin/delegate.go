@@ -93,6 +93,10 @@ func (p *Plugin) OnConnected(c *websocket.Conn) {
 
 // OnWillAppear event
 func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
+	if event.Action == clockAction {
+		p.setClockSettings(event.Context, event.Payload.Settings)
+		return
+	}
 	if event.Action == dialAction && event.Payload.Controller == "Encoder" {
 		p.handleDialWillAppear(event)
 		return
@@ -280,6 +284,9 @@ func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
 		migrated = true
 	}
 
+	if settings.ShowTitleWhenUnavailable {
+		_ = p.showReadingTitle(event.Context, &settings)
+	}
 	p.am.SetAction(event.Action, event.Context, &settings)
 	if migrated {
 		_ = p.sd.SetSettings(event.Context, &settings)
@@ -288,6 +295,12 @@ func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
 
 // OnWillDisappear event
 func (p *Plugin) OnWillDisappear(event *streamdeck.EvWillDisappear) {
+	if event.Action == clockAction {
+		p.mu.Lock()
+		delete(p.clockContexts, event.Context)
+		p.mu.Unlock()
+		return
+	}
 	if event.Action == dialAction && event.Payload.Controller == "Encoder" {
 		p.handleDialWillDisappear(event)
 		return
@@ -326,6 +339,7 @@ func (p *Plugin) OnWillDisappear(event *streamdeck.EvWillDisappear) {
 	}
 	p.mu.Lock()
 	delete(p.graphs, event.Context)
+	delete(p.zeroTiles, event.Context)
 	delete(p.scaleResetAfter, event.Context)
 	delete(p.divisorCache, event.Context)
 	p.mu.Unlock()
@@ -479,6 +493,9 @@ func (p *Plugin) OnTitleParametersDidChange(event *streamdeck.EvTitleParametersD
 
 // OnPropertyInspectorConnected event
 func (p *Plugin) OnPropertyInspectorConnected(event *streamdeck.EvSendToPlugin) {
+	if event.Action == clockAction {
+		return // the clock's inspector reads and writes its own settings
+	}
 	if event.Action == dialAction {
 		p.handleDialPropertyInspectorConnected(event)
 		return
@@ -573,6 +590,9 @@ func (p *Plugin) sendReadingsToPropertyInspector(action, context, sensorID strin
 
 // OnSendToPlugin event
 func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
+	if event.Action == clockAction {
+		return
+	}
 	var payload map[string]*json.RawMessage
 	err := json.Unmarshal(*event.Payload, &payload)
 	if err != nil {
@@ -901,7 +921,7 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 			if err != nil {
 				log.Println("handleTextLayout", err)
 			}
-		case "resetMinMaxOnPress", "scaleMode", "graphStyle", "condensedFont", "textShadow", "graphHeightPct", "graphLineThickness", "textStroke", "textStrokeColor", "updateIntervalOverrideMs", "smoothingAlpha":
+		case "showTitleWhenUnavailable", "hideWhenZero", "zeroHideDelaySeconds", "resetMinMaxOnPress", "scaleMode", "graphStyle", "condensedFont", "textShadow", "graphHeightPct", "graphLineThickness", "textStroke", "textStrokeColor", "updateIntervalOverrideMs", "smoothingAlpha":
 			err := p.handleGraphVisuals(event, &sdpi)
 			if err != nil {
 				log.Println("handleGraphVisuals", err)
@@ -985,6 +1005,10 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 
 // OnDidReceiveSettings handles action settings updates persisted by Stream Deck.
 func (p *Plugin) OnDidReceiveSettings(event *streamdeck.EvDidReceiveSettings) {
+	if event.Action == clockAction {
+		p.setClockSettings(event.Context, event.Payload.Settings)
+		return
+	}
 	if !p.isSettingsAction(event.Action, event.Context) {
 		return
 	}

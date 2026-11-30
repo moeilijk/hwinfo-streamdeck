@@ -34,7 +34,7 @@ func TestActionsMatchTheManifest(t *testing.T) {
 		got = append(got, a.UUID)
 	}
 	sort.Strings(got)
-	want := []string{compositeAction, derivedAction, dialAction, readingAction, settingsAction}
+	want := []string{clockAction, compositeAction, derivedAction, dialAction, readingAction, settingsAction}
 	sort.Strings(want)
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Fatalf("manifest actions %v, constants %v", got, want)

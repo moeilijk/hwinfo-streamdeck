@@ -333,6 +333,38 @@
           <span value="1">1</span>
         </div>
       </div>
+
+      <div class="sdpi-item show-label-row" id="showTitleWhenUnavailableRow">
+        <div class="sdpi-item-label">Waiting title</div>
+        <div class="show-label-cell">
+          <input type="checkbox" class="show-label-checkbox" id="showTitleWhenUnavailable" />
+        </div>
+        <div class="sdpi-item-label empty"></div>
+        <div class="show-label-cell show-label-cell-spacer" aria-hidden="true"></div>
+      </div>
+
+      <div class="sdpi-item show-label-row" id="hideWhenZeroRow">
+        <div class="sdpi-item-label">Idle title</div>
+        <div class="show-label-cell">
+          <input type="checkbox" class="show-label-checkbox" id="hideWhenZero" />
+        </div>
+        <div class="sdpi-item-label empty"></div>
+        <div class="show-label-cell show-label-cell-spacer" aria-hidden="true"></div>
+      </div>
+
+      <div class="sdpi-item" id="zeroHideDelaySecondsRow">
+        <div class="sdpi-item-label">Idle after</div>
+        <select class="sdpi-item-value select" id="zeroHideDelaySeconds">
+          <option value="5">5s</option>
+          <option value="10">10s</option>
+          <option value="30">30s</option>
+          <option value="60">1 min</option>
+          <option value="300">5 min</option>
+          <option value="600">10 min</option>
+          <option value="1800">30 min</option>
+          <option value="3600">1 hour</option>
+        </select>
+      </div>
     </details>
 
     <details>
@@ -574,9 +606,9 @@
     </template>
   </div>
   <!-- <script src="echomd.js"></script> -->
-  <script src="product.js?v=V5-prep.30"></script>
-  <script src="pi_utils.js?v=V5-prep.30"></script>
-  <script src="index_pi.js?v=V5-prep.30"></script>
+  <script src="product.js?v=V5-prep.31"></script>
+  <script src="pi_utils.js?v=V5-prep.31"></script>
+  <script src="index_pi.js?v=V5-prep.31"></script>
 </body>
 
 </html>

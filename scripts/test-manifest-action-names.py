@@ -29,6 +29,7 @@ MANIFEST = os.path.join(SDPLUGINDIR, "manifest.json")
 # The reading action keeps the plugin name (it is the plugin's primary tile);
 # every other action is named after what it does.
 EXPECTED_NAMES = {
+    PID + ".clock": "Clock",
     PID + ".reading": PRODUCT["PRODUCT_NAME"],
     PID + ".composite": "Composite Dashboard",
     PID + ".derived": "Derived Metric",

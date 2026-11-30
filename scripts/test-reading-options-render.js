@@ -40,6 +40,8 @@ const CHECKBOXES = [
   { id: "resetMinMaxOnPress", section: "Scale", label: "Reset on press" },
   { id: "condensedFont", section: "Display", label: "Condensed font" },
   { id: "textShadow", section: "Display", label: "Text backdrop" },
+  { id: "showTitleWhenUnavailable", section: "Timing & Smoothing", label: "Waiting title" },
+  { id: "hideWhenZero", section: "Timing & Smoothing", label: "Idle title" },
 ];
 
 let failures = 0;
@@ -241,6 +243,42 @@ RANGES.forEach(({ id, label, min, max, step, fallback, saved }) => {
     sel.dispatchEvent(new win.Event("change", { bubbles: true }));
     check(unitOnly.every((id) => shown(id) === want), `unitDisplay ${mode} (picked by the user): unit size, offset and colour ${want ? "shown" : "hidden"}`);
   });
+}
+
+// Idle title: "Idle after" is a select in the Timing & Smoothing section that
+// is only shown while the tile fades to its title after zero readings.
+{
+  const sel = doc.getElementById("zeroHideDelaySeconds");
+  const row = doc.getElementById("zeroHideDelaySecondsRow");
+  const box = doc.getElementById("hideWhenZero");
+  const shown = () => win.getComputedStyle(row).display !== "none";
+  const values = ["5", "10", "30", "60", "300", "600", "1800", "3600"];
+  check(!!sel && sel.tagName === "SELECT" && sel.classList.contains("sdpi-item-value") && sel.classList.contains("select"), "zeroHideDelaySeconds: uses the sdpi select pattern");
+  check(sel.closest("details").querySelector("summary").textContent.trim() === "Timing & Smoothing", "zeroHideDelaySeconds: sits in the Timing & Smoothing section");
+  check(row.querySelector(".sdpi-item-label").textContent.trim() === "Idle after", 'zeroHideDelaySeconds: row label is "Idle after"');
+  check(JSON.stringify(Array.from(sel.options).map((o) => o.value)) === JSON.stringify(values), "zeroHideDelaySeconds: offers " + values.join(", "));
+
+  win.applyDisplayOptionSettings({});
+  check(!shown() && sel.value === "10", "a tile without the settings hides Idle after and holds 10s");
+  win.applyDisplayOptionSettings({ hideWhenZero: true });
+  check(shown() && sel.value === "10", "Idle title on (saved): Idle after shown at the default 10s");
+  win.applyDisplayOptionSettings({ hideWhenZero: true, zeroHideDelaySeconds: 300 });
+  check(shown() && sel.value === "300", "a saved wait of 300 (a number) shows as 5 min");
+  win.applyDisplayOptionSettings({ showTitleWhenUnavailable: true });
+  check(!shown(), "Waiting title alone keeps Idle after hidden");
+
+  box.checked = true;
+  box.dispatchEvent(new win.Event("change", { bubbles: true }));
+  check(shown(), "Idle title ticked by the user: Idle after shown");
+  const before = sent.length;
+  sel.value = "1800";
+  sel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  const msg = sent[sent.length - 1];
+  const c = msg && msg.payload && msg.payload.sdpi_collection;
+  check(sent.length === before + 1 && !!c && c.key === "zeroHideDelaySeconds" && c.value === "1800", 'a user change sends { key: "zeroHideDelaySeconds", value: "1800" }');
+  box.checked = false;
+  box.dispatchEvent(new win.Event("change", { bubbles: true }));
+  check(!shown(), "Idle title cleared by the user: Idle after hidden");
 }
 
 // The Format help has to warn about a duplicated unit.

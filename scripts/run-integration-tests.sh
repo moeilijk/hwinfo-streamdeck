@@ -90,7 +90,8 @@ for TEST_FILE in \
   tests/integration/test-global-settings-complete.js \
   tests/integration/test-remote-sources.js \
   tests/integration/test-source-gone.js \
-  tests/integration/test-reading-options.js; do
+  tests/integration/test-reading-options.js \
+  tests/integration/test-clock.js; do
   echo ""
   echo "── $TEST_FILE ──"
   # "|| FILE_EXIT=$?" keeps set -e from aborting the run at the first failing

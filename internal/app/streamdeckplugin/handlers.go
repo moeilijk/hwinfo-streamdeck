@@ -608,6 +608,16 @@ func (p *Plugin) handleGraphVisuals(event *streamdeck.EvSendToPlugin, sdpi *evSd
 		return fmt.Errorf("handleGraphVisuals no graph for context: %s", event.Context)
 	}
 	switch sdpi.Key {
+	case "showTitleWhenUnavailable":
+		settings.ShowTitleWhenUnavailable = sdpi.Checked
+	case "hideWhenZero":
+		settings.HideWhenZero = sdpi.Checked
+	case "zeroHideDelaySeconds":
+		delay, err := zeroHideDelayFromPI(sdpi.Value)
+		if err != nil {
+			return err
+		}
+		settings.ZeroHideDelaySeconds = delay
 	case "resetMinMaxOnPress":
 		settings.ResetMinMaxOnPress = sdpi.Checked
 	case "scaleMode":

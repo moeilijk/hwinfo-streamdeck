@@ -42,6 +42,9 @@ type Threshold struct {
 }
 
 type actionSettings struct {
+	ShowTitleWhenUnavailable bool    `json:"showTitleWhenUnavailable,omitempty"` // the title in place of the placeholder while there is no data
+	HideWhenZero             bool    `json:"hideWhenZero,omitempty"`             // fade to the title after zero readings
+	ZeroHideDelaySeconds     int     `json:"zeroHideDelaySeconds,omitempty"`     // 0 = 10
 	ResetMinMaxOnPress       bool    `json:"resetMinMaxOnPress"`
 	ScaleMode                string  `json:"scaleMode,omitempty"`     // empty/manual, auto, or sensor
 	GraphStyle               string  `json:"graphStyle,omitempty"`    // empty/classic, soft, or soft-load

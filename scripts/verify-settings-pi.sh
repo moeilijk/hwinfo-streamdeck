@@ -29,6 +29,9 @@ node --check "$PRODUCT_ID.sdPlugin"/derived_pi.js
 echo "check: dial_pi.js syntax"
 node --check "$PRODUCT_ID.sdPlugin"/dial_pi.js
 
+echo "check: clock_pi.js syntax"
+node --check "$PRODUCT_ID.sdPlugin"/clock_pi.js
+
 echo "test: settings PI functional script"
 node scripts/test-settings-pi.js
 
@@ -43,6 +46,9 @@ node scripts/test-derived-pi.js
 
 echo "test: source filter PI functional script"
 node scripts/test-source-filter-pi.js
+
+echo "test: clock PI functional script"
+node scripts/test-clock-pi.js
 
 if node -e "require('../DeckBridge/node_modules/jsdom')" >/dev/null 2>&1 \
   || node -e "require('jsdom')" >/dev/null 2>&1; then

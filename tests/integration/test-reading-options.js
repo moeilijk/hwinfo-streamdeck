@@ -14,7 +14,7 @@ const {
   waitForDeckBridge, connectPI, waitForMessage, sdpi,
   httpPost, createSlot, deleteSlot,
   mockSet, mockReset,
-  getTileSettings,
+  getTileSettings, getSlotSettings,
   MOCK_PORT,
 } = require('./helpers');
 const PRODUCT = require("../../scripts/product-env");
@@ -81,6 +81,63 @@ async function setOption(wsPort, ctx, key, checked) {
   sdpi(ws, ctx, READING_ACTION, key, '', { checked });
   await sleep(600);
   ws.close();
+}
+
+// The image on a key, as the data URL the plugin sent.
+function keyImage(piPort, keyIndex) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: piPort, path: '/api/state' }, res => {
+      let out = '';
+      res.on('data', c => out += c);
+      res.on('end', () => {
+        try {
+          const slot = (JSON.parse(out).slots || []).find(x => x.deviceId === DEVICE && x.keyIndex === keyIndex);
+          resolve(slot ? (slot.imageDataUrl || '') : '');
+        } catch (e) { reject(e); }
+      });
+    }).on('error', reject);
+  });
+}
+
+// The share of the key that is clearly lighter than the black background:
+// text in any colour.
+async function keyLit(piPort, keyIndex) {
+  const url = await keyImage(piPort, keyIndex);
+  if (!url) throw new Error('no key image for index ' + keyIndex);
+  const { data, info } = await sharp(Buffer.from(url.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let lit = 0;
+  for (let o = 0; o < data.length; o += 4) {
+    if (data[o] > 110 && data[o + 1] > 110 && data[o + 2] > 110) lit++;
+  }
+  return lit / (info.width * info.height);
+}
+
+// Takes the mock source away or brings it back.
+function mockSource(available) {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify({ id: 'local', available });
+    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/source', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
+    }, res => {
+      res.resume();
+      res.on('end', () => res.statusCode === 200 ? resolve() : reject(new Error('mock /source ' + res.statusCode)));
+    });
+    req.on('error', reject);
+    req.write(data);
+    req.end();
+  });
+}
+
+// Waits until the share of green on the key is zero (want=false) or above it.
+async function waitForGreen(piPort, keyIndex, want, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let c = { green: -1 };
+  while (Date.now() < deadline) {
+    await sleep(500);
+    c = await keyColors(piPort, keyIndex);
+    if ((c.green > 0) === want) return c;
+  }
+  return c;
 }
 
 function pressKey(piPort, keyIndex) {
@@ -454,7 +511,75 @@ async function run() {
   if (backed.green < plain.green - 0.05) pass(`test 18 — the backdrop covers the fill: green on ${(backed.green * 100).toFixed(0)} % of the key, was ${(plain.green * 100).toFixed(0)} %`);
   else fail(`test 18 — green on ${(backed.green * 100).toFixed(0)} % of the key with the backdrop, ${(plain.green * 100).toFixed(0)} % without`);
 
+  // ── Waiting title and idle title (PR #117) ──────────────────────────────────
+  console.log('\n[test 19] Idle title fades the tile to its title after zero readings');
+  await setOption(wsPort, rangeCtx, 'textShadow', false);
+  await setOption(wsPort, rangeCtx, 'condensedFont', false);
+  let raw = getSlotSettings(rangeCtx) || {};
+  const idleKeys = ['showTitleWhenUnavailable', 'hideWhenZero', 'zeroHideDelaySeconds'];
+  if (idleKeys.every(k => !(k in raw))) pass('test 19 — a tile that never set the options stores none of them');
+  else fail(`test 19 — stored on a tile that never set them: ${idleKeys.filter(k => k in raw)}`);
+  await mockSet(OTHER_PATH, 40);
+  await setOption(wsPort, rangeCtx, 'hideWhenZero', true);
+  await setValue(wsPort, rangeCtx, 'zeroHideDelaySeconds', '5');
+  raw = getSlotSettings(rangeCtx) || {};
+  if (raw.hideWhenZero === true && raw.zeroHideDelaySeconds === 5) pass('test 19 — hideWhenZero and a wait of 5 s persisted');
+  else fail(`test 19 — settings: ${JSON.stringify({ hideWhenZero: raw.hideWhenZero, zeroHideDelaySeconds: raw.zeroHideDelaySeconds })}`);
+  let shown = await waitForGreen(piPort, KEY_RANGE, true, 5000);
+  if (shown.green > 0) pass('test 19 — above zero the tile shows its graph');
+  else fail('test 19 — above zero the tile shows no graph');
+  await mockSet(OTHER_PATH, 0);
+  const zeroAt = Date.now();
+  await sleep(2500);
+  shown = await keyColors(piPort, KEY_RANGE);
+  if (shown.green > 0) pass('test 19 — 2.5 s of zero readings: still the graph');
+  else fail('test 19 — the tile faded before the wait of 5 s was over');
+  shown = await waitForGreen(piPort, KEY_RANGE, false, 15000);
+  if (shown.green === 0) pass(`test 19 — faded to the title ${((Date.now() - zeroAt) / 1000).toFixed(1)} s after the reading went to zero`);
+  else fail(`test 19 — still green on ${(shown.green * 100).toFixed(0)} % of the key after 15 s of zero readings`);
+  await mockSet(OTHER_PATH, 40);
+  shown = await waitForGreen(piPort, KEY_RANGE, true, 8000);
+  if (shown.green > 0) pass('test 19 — a reading above zero brings the graph back');
+  else fail('test 19 — the graph did not come back with a reading above zero');
+  // A reading the tile shows as 0 is idle as well, like 1.7 KB/s on a tile in MB/s.
+  await mockSet(OTHER_PATH, 0.3);
+  shown = await waitForGreen(piPort, KEY_RANGE, false, 15000);
+  if (shown.green === 0) pass('test 19 — a reading of 0.3 that the tile shows as 0 fades to the title');
+  else fail(`test 19 — a reading of 0.3 shown as 0 kept the graph, green on ${(shown.green * 100).toFixed(0)} % of the key`);
+  await mockSet(OTHER_PATH, 40);
+  await waitForGreen(piPort, KEY_RANGE, true, 8000);
+  await setValue(wsPort, rangeCtx, 'zeroHideDelaySeconds', '10');
+  await setOption(wsPort, rangeCtx, 'hideWhenZero', false);
+  raw = getSlotSettings(rangeCtx) || {};
+  if (!('hideWhenZero' in raw) && !('zeroHideDelaySeconds' in raw)) pass('test 19 — switched off and back at the default wait: nothing stored');
+  else fail(`test 19 — still stored: ${JSON.stringify({ hideWhenZero: raw.hideWhenZero, zeroHideDelaySeconds: raw.zeroHideDelaySeconds })}`);
+
+  console.log('\n[test 20] Waiting title shows the title while the source is gone');
+  await mockSource(false);
+  await waitForGreen(piPort, KEY_RANGE, false, 20000);
+  const placeholder = await keyImage(piPort, KEY_RANGE);
+  await mockSource(true);
+  shown = await waitForGreen(piPort, KEY_RANGE, true, 20000);
+  if (placeholder && shown.green > 0) pass('test 20 — without the option: the placeholder while the source is gone, the graph when it is back');
+  else fail(`test 20 — without the option: placeholder ${placeholder ? 'seen' : 'missing'}, green ${shown.green}`);
+  await setOption(wsPort, rangeCtx, 'showTitleWhenUnavailable', true);
+  raw = getSlotSettings(rangeCtx) || {};
+  if (raw.showTitleWhenUnavailable === true) pass('test 20 — showTitleWhenUnavailable persisted');
+  else fail(`test 20 — showTitleWhenUnavailable not persisted: ${JSON.stringify(raw.showTitleWhenUnavailable)}`);
+  await mockSource(false);
+  await waitForGreen(piPort, KEY_RANGE, false, 20000);
+  await sleep(1000);
+  const title = await keyImage(piPort, KEY_RANGE);
+  const titleLit = await keyLit(piPort, KEY_RANGE);
+  if (title && title !== placeholder && titleLit > 0.02) pass(`test 20 — with the option: the title in place of the placeholder (text on ${(titleLit * 100).toFixed(1)} % of the key)`);
+  else fail(`test 20 — with the option: ${title === placeholder ? 'still the placeholder' : 'no title text'} (text on ${(titleLit * 100).toFixed(1)} % of the key)`);
+  await mockSource(true);
+  shown = await waitForGreen(piPort, KEY_RANGE, true, 20000);
+  if (shown.green > 0) pass('test 20 — the graph comes back with the source');
+  else fail('test 20 — the graph did not come back with the source');
+
   // ── Cleanup ─────────────────────────────────────────────────────────────────
+  await mockSource(true);
   await mockReset();
   for (const k of [KEY_TILE, KEY_RANGE]) await deleteSlot(piPort, k);
 

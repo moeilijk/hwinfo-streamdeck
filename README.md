@@ -20,6 +20,7 @@ The plugin core has been replaced with the actively developed engine from the [l
 - **Composite Dashboard**: 2–4 readings on one key with overlaid graphs
 - **Derived Metric**: formulas (sum, average, max, min, delta, pct) across 2–8 readings, with savable presets
 - **Dial Carousel**: readings on the Stream Deck+ touch strip, with rotate-to-cycle paging, multiple overview styles, and page indicators
+- **Clock**: the local time with the weekday and the date, without a sensor source
 - **Settings**: polling rate, a shared global threshold library, and live connection status
 
 All sensor pickers support search, category filtering, and favorites shared across tiles. Thresholds (colors, alert text, hysteresis, dwell, cooldown, snooze, sticky alarms) can be defined per tile or globally by sensor type.
@@ -42,6 +43,14 @@ The Dial Carousel action turns one dial into a scrollable list of readings:
 
 Pages can be added one at a time, or in bulk: **Bulk Add** creates many pages from one rule (all readings on a sensor, a numbered set such as all CPU cores, or the same reading across matching sensors), with a live preview and a name template. Each page has the full set of reading-tile settings, including its own thresholds. A threshold can be marked **Bring to front**: when it triggers, its page automatically becomes the active one. The page indicator (dots or a count) and the separator drawn between adjacent dials are configurable.
 
+### Clock tile
+
+The **Clock** action shows the local time of the computer with the weekday above it and the date below it. It needs no sensor source and keeps running while HWiNFO is stopped. Its Property Inspector has three settings:
+
+- **Language** – the language of the weekday and the month. The list holds the languages the plugin's font can draw, 31 at the moment, each under its own name. A key shows English until a language is chosen.
+- **Time format** – `24 hour`, or `12 hour` with AM/PM next to the date.
+- **Colon** – `Slow fade` fades the colon out and in over eight seconds, `Static` keeps it lit.
+
 ### Display options
 
 Every graph tile can render text only, graph only, or both. The graph can be confined to the bottom part of the tile, the line thickness is adjustable, and the title and value can be drawn with an outline stroke to stay readable on top of the graph. Each tile can override the global poll interval and smooth the displayed value (EMA); thresholds always evaluate the raw value, so smoothing never delays or masks alerts.
@@ -54,6 +63,8 @@ The Sensor Reading tile has these further options:
 - **Line spacing** – distance between the lines of a multi-line value (a format such as `%.0f\nRPM`) as a multiple of the font's line height, and between the value and a unit below it.
 - **Condensed font** – draws the title, value, unit and alert text in Roboto Condensed Bold instead of DejaVu Sans Bold. More characters fit on a tile.
 - **Text backdrop** – draws a soft oval in the stroke colour (the background colour when none is set) behind the text, which keeps it readable on a busy graph.
+- **Waiting title** – shows the title of the tile, fitted to the key, in place of the placeholder image while there is no data yet: at startup and while the source is gone. Without a title the tile shows the label of its reading.
+- **Idle title** – fades the graph and the value to that title after the tile has shown zero for the time under **Idle after** (`5s` to `1 hour`, default `10s`), and back as soon as it shows a value again. What counts is the value on the tile: 1.7 KB/s on a tile in MB/s reads 0 and is idle. Meant for readings that are only alive now and then, such as FPS. A tile with an active threshold alert keeps showing the reading. The fade takes 1.5 seconds and adds no samples to the graph.
 
 The **Scale** section sets the range of the graph:
 

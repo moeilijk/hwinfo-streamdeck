@@ -7,6 +7,7 @@ const (
 	compositeAction = productID + ".composite"
 	derivedAction   = productID + ".derived"
 	dialAction      = productID + ".dial"
+	clockAction     = productID + ".clock"
 	settingsAction  = productID + ".settings"
 )
 

@@ -73,6 +73,23 @@
 			"PropertyInspectorPath": "dial_pi.html"
 		},
 		{
+			"Icon": "actionIcon_clock",
+			"Name": "Clock",
+			"States": [
+				{
+					"Image": "clockImage",
+					"ShowTitle": false
+				}
+			],
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"Tooltip": "Shows the local time and date in the style of the sensor tiles",
+			"UUID": "com.moeilijk.hwinfo.clock",
+			"PropertyInspectorPath": "clock_pi.html"
+		},
+		{
 			"Icon": "actionIcon_gear_white",
 			"Name": "Settings",
 			"States": [
