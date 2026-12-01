@@ -5,6 +5,13 @@ const fs = require("fs");
 const vm = require("vm");
 const PRODUCT = require("./product-env");
 
+// The product's own cases, when it has any: scripts/test-settings-pi-product.js
+// exports elements(FakeElement), the extra fields of its part of the page,
+// and tests, a list of functions that get { loadSandbox, assert, PRODUCT }.
+const productCases = fs.existsSync(__dirname + "/test-settings-pi-product.js")
+  ? require("./test-settings-pi-product.js")
+  : { elements: () => ({}), tests: [] };
+
 function assert(condition, msg) {
   if (!condition) {
     throw new Error(msg);
@@ -66,6 +73,7 @@ function loadSandbox(opts = {}) {
     connectionStatus: new FakeElement({ textContent: "", style: {} }),
     addGlobalThresholdBtn: new FakeElement(),
     newGlobalThresholdName: new FakeElement(),
+    ...productCases.elements(FakeElement),
   };
   const sent = [];
   const intervalFns = [];
@@ -355,7 +363,8 @@ function main() {
   testFocusedInputIsNotOverwritten();
   testAddGlobalThresholdButtonSendsCommand();
   testGlobalThresholdWithoutEnabledRendersOpen();
-  process.stdout.write("settings-pi tests ok (10 cases)\n");
+  productCases.tests.forEach((test) => test({ loadSandbox, assert, PRODUCT }));
+  process.stdout.write("settings-pi tests ok (" + (10 + productCases.tests.length) + " cases)\n");
 }
 
 main();
