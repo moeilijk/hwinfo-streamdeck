@@ -277,15 +277,12 @@ func (sd *StreamDeck) spawnMessageReader() {
 				log.Printf("onSendToPlugin: %v", err)
 			}
 		case "propertyInspectorDidAppear":
-			var ev EvSendToPlugin
-			if err := json.Unmarshal(message, &ev); err != nil {
-				log.Printf("propertyInspectorDidAppear unmarshal: %v", err)
-				continue
-			}
-			debugLog("propertyInspectorDidAppear dispatch")
-			if sd.delegate != nil {
-				sd.delegate.OnPropertyInspectorConnected(&ev)
-			}
+			// Not passed on. Every inspector announces itself with
+			// "propertyInspectorConnected" once its own socket is open, and
+			// that is what the plugin answers. Answering this event as well
+			// gave an inspector everything twice, and the second answer
+			// replaced what the user had changed in between.
+			debugLog("propertyInspectorDidAppear")
 		case "applicationDidLaunch":
 			var ev EvApplication
 			if err := json.Unmarshal(message, &ev); err != nil {

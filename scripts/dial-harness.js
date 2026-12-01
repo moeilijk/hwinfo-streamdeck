@@ -42,7 +42,7 @@ wss.on('connection', (ws) => {
         event: 'willAppear', action: DIAL_ACTION, context: DIAL_CTX, device: DEVICE,
         payload: { settings: {}, controller: 'Encoder', coordinates: { column: 0, row: 0 } },
       })
-      setTimeout(() => send({ event: 'propertyInspectorDidAppear', action: DIAL_ACTION, context: DIAL_CTX, device: DEVICE }), 800)
+      setTimeout(() => send({ event: 'sendToPlugin', action: DIAL_ACTION, context: DIAL_CTX, payload: { property_inspector: 'propertyInspectorConnected' } }), 800)
       return
     }
     if (msg.event === 'getGlobalSettings') {

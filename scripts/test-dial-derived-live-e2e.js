@@ -59,7 +59,7 @@ async function bootLivePi(slot) {
     ws.addEventListener("message", (ev) => {
       try {
         const payload = JSON.parse(ev.data).payload || {};
-        if (Array.isArray(payload.derivedPresets)) win.presetsFromPlugin = true;
+        if (Array.isArray(payload.derivedPresets)) { win.presetsFromPlugin = true; win.presetMessages = (win.presetMessages || 0) + 1; }
       } catch (e) { /* not a message for the inspector */ }
     });
     return ws;
@@ -133,12 +133,6 @@ async function main() {
     const slot = { sensorUid: seed.sensorUid.replace(/^.*::/, ""), readingId: String(seed.id), readingLabel: seed.label, isValid: true, divisor: "", graphUnit: "" };
     const empty = { sensorUid: "", readingId: "0", readingLabel: "", isValid: false, divisor: "", graphUnit: "" };
     const slots = [slot, slot, empty, empty, empty, empty, empty, empty];
-    win.derivedPresets = [
-      { name: "E2E share", formula: "pct", slotCount: 2, slots: slots },
-      { name: "E2E difference", formula: "delta", slotCount: 2, slots: slots },
-    ];
-    win.renderDerivedPresets();
-
     // An empty dial in fullscreen. The view is set twice so that a dial that
     // was left in the overview goes back to fullscreen.
     win.currentSettings = Object.assign({}, win.currentSettings, { pages: [], activeIndex: 0, defaultView: "overview", indicatorFullscreen: false });
@@ -148,9 +142,18 @@ async function main() {
     win.saveSettings();
     await sleep(400);
 
+    // The presets of this test go in last: a list the plugin sends replaces
+    // the one in the inspector.
+    win.derivedPresets = [
+      { name: "E2E share", formula: "pct", slotCount: 2, slots: slots },
+      { name: "E2E difference", formula: "delta", slotCount: 2, slots: slots },
+    ];
+    win.renderDerivedPresets();
+
     const sel = doc.getElementById("derivedPresetSelect");
     const btn = doc.getElementById("addDerivedPageBtn");
     ok("the Derived block lists the presets and Add is on", sel.options.length === 2 && !btn.disabled);
+    ok("the plugin answered the inspector once (" + (win.presetMessages || 0) + " time(s))", win.presetMessages === 1);
     for (const name of ["E2E share", "E2E difference"]) {
       sel.value = name;
       sel.dispatchEvent(new win.Event("change", { bubbles: true }));
