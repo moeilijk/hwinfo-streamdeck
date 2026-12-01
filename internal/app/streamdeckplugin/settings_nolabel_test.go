@@ -66,7 +66,7 @@ func staleIDPlugin(pollTime uint64) *Plugin {
 	}
 	// The plugin's source: hwinfo has one bridge runtime, lhm a runtime per
 	// source profile (the source model differs until the core shares one).
-	p.backend = &bridgeBackend{
+	p.backend = &testBackend{
 		hw: stubHardwareService{
 			pollTime: pollTime,
 			readingsBySensor: map[string][]hwsensorsservice.Reading{

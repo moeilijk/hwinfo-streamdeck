@@ -5,14 +5,13 @@
 //
 // Key index 17.
 
-const http = require('http');
 const path = require('path');
 const WebSocket = require('ws');
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, createSlot, deleteSlot, getSlotSettings,
-  MOCK_PORT,
 } = require('./helpers');
+const { mockSource } = require('./product');
 const sharp = require(path.resolve(__dirname, '../../../DeckBridge/node_modules/sharp'));
 const PRODUCT = require("../../scripts/product-env");
 
@@ -77,21 +76,6 @@ async function store(ws, context, settings) {
   ws.send(JSON.stringify({ event: 'setSettings', context, payload: settings }));
   // The plugin draws on its next 50 ms tick.
   await sleep(600);
-}
-
-function mockSource(available) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ id: 'local', available });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/source', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => {
-      res.resume();
-      res.on('end', () => res.statusCode === 200 ? resolve() : reject(new Error('mock /source ' + res.statusCode)));
-    });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
 }
 
 const DUTCH = {

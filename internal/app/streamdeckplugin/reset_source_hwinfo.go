@@ -1,3 +1,5 @@
+//go:build !coreonly
+
 package streamdeckplugin
 
 import "errors"
@@ -17,12 +19,6 @@ func (p *Plugin) sourceResetSupported() bool {
 
 // resetSourceMinMax resets the MIN/MAX of the reading behind settings at the
 // sensor source.
-func (p *Plugin) resetSourceMinMax(settings actionSettings) error {
+func (p *Plugin) resetSourceMinMax(sensorUID string, readingID int32) error {
 	return errResetUnsupported
-}
-
-// sameResetTarget reports whether two settings point at the same reading of
-// the same source. The source is part of the sensor UID.
-func sameResetTarget(a, b *actionSettings) bool {
-	return a.SensorUID == b.SensorUID && a.ReadingID == b.ReadingID
 }

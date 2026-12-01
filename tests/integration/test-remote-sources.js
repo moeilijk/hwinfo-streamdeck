@@ -7,48 +7,18 @@
 //
 // Key indices 9-10.
 
-const http = require('http');
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   createSlot, deleteSlot, getSlotSettings,
-  mockReset,
 } = require('./helpers');
+const { mockSet, mockReset, mockRemoteSource } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const READING_ACTION = PRODUCT.action("reading");
 const KEY_REMOTE = 9;
 const KEY_LOCAL = 10;
-const MOCK_PORT = process.env.MOCK_CONTROL_PORT || 9999;
 const STATE_BASE = process.env.DECKBRIDGE_URL || 'http://127.0.0.1:34075';
-
-function mockSource(present, available) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ id: 'remote0', present, available });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/source', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => {
-      let out = '';
-      res.on('data', c => out += c);
-      res.on('end', () => resolve(out));
-    });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
-}
-
-function mockSet(path, value) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ path, value });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/set', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => { res.resume(); res.on('end', resolve); });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
-}
 
 async function tileImage(context) {
   const res = await fetch(`${STATE_BASE}/api/state`);
@@ -115,7 +85,7 @@ async function run() {
 
   // ── TEST 2: remote source appears with its sensors and source list ──
   console.log('\n[test 2] remote source appears');
-  await mockSource(true, true);
+  await mockRemoteSource(true, true);
   await sleep(2000);
   {
     const { ws, payload } = await connectPI(wsPort, ctxRemote, READING_ACTION);
@@ -152,7 +122,7 @@ async function run() {
   // ── TEST 4: source unavailable → clear frozen state; local unaffected ──
   console.log('\n[test 4] remote source unavailable');
   const localBefore = await tileImage(ctxLocal);
-  await mockSource(true, false);
+  await mockRemoteSource(true, false);
   await sleep(3000);
   const imgDown = await tileImage(ctxRemote);
   if (imgDown && imgDown !== imgB) pass('test 4a — tile leaves live rendering when source is unavailable');
@@ -170,7 +140,7 @@ async function run() {
 
   // ── TEST 5: source recovers ──
   console.log('\n[test 5] remote source recovers');
-  await mockSource(true, true);
+  await mockRemoteSource(true, true);
   await mockSet('/remotecpu/0/temperature/0', 42);
   const imgUp = await waitForImageChange(ctxRemote, imgDown);
   if (imgUp && imgUp !== imgDown) pass('test 5 — tile resumes rendering after recovery');
@@ -231,7 +201,7 @@ async function run() {
   }
 
   // cleanup: remove remote source again
-  await mockSource(false, false);
+  await mockRemoteSource(false, false);
   await mockReset();
 
   summary();

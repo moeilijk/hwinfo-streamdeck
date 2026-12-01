@@ -871,6 +871,7 @@ func (p *Plugin) handleCompositeAddThreshold(event *streamdeck.EvSendToPlugin, s
 	if name == "" {
 		name = "New"
 	}
+	name = uniqueName(name, thresholdNames(slot.Thresholds))
 	newT := Threshold{
 		ID:              fmt.Sprintf("threshold_%d", time.Now().UnixNano()),
 		Name:            name,

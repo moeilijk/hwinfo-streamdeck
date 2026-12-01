@@ -121,9 +121,14 @@ function httpPost(piPort, path, body) {
   });
 }
 
-async function createSlot(piPort, keyIndex, actionId) {
-  // POST /api/slots returns full state object; find the new slot by keyIndex
+async function createSlot(piPort, keyIndex, actionId, deviceId) {
+  // POST /api/slots returns full state object; find the new slot by keyIndex.
+  // Pass deviceId explicitly: the tests use key indices that assume the XL
+  // (32-key) emu device, while DeckBridge's active device may be e.g. the
+  // 8-key Plus left over from dial work.
+  deviceId = deviceId || 'deckbridge-xl-0';
   const state = await httpPost(piPort, '/api/slots', {
+    deviceId,
     keyIndex,
     pluginId: PRODUCT.id,
     actionId,
@@ -131,7 +136,7 @@ async function createSlot(piPort, keyIndex, actionId) {
   if (!state || !Array.isArray(state.slots)) {
     throw new Error('createSlot: unexpected response: ' + JSON.stringify(state).slice(0, 200));
   }
-  const slot = state.slots.find(s => s.keyIndex === keyIndex && s.pluginId === PRODUCT.id && s.actionId === actionId);
+  const slot = state.slots.find(s => (s.deviceId || deviceId) === deviceId && s.keyIndex === keyIndex && s.pluginId === PRODUCT.id && s.actionId === actionId);
   if (!slot || !slot.context) {
     throw new Error(`createSlot: slot for keyIndex=${keyIndex} not found in state`);
   }
@@ -144,34 +149,6 @@ function deleteSlot(piPort, keyIndex, deviceId) {
     const req = http.request({ host: '127.0.0.1', port: piPort, path: '/api/slots' + params, method: 'DELETE' },
       res => { res.resume(); res.on('end', resolve); });
     req.on('error', resolve);
-    req.end();
-  });
-}
-
-// ── Mock sensor server ───────────────────────────────────────────────────────
-const MOCK_PORT = 9999;
-
-function mockSet(path, value) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ path, value });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/set', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => {
-      let out = '';
-      res.on('data', c => out += c);
-      res.on('end', () => resolve(JSON.parse(out)));
-    });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
-}
-
-function mockReset() {
-  return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/reset', method: 'POST' },
-      res => { res.resume(); res.on('end', resolve); });
-    req.on('error', reject);
     req.end();
   });
 }
@@ -267,8 +244,6 @@ module.exports = {
   pass, fail, fatal, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   httpPost, createSlot, deleteSlot,
-  mockSet, mockReset,
   readProfile, getSlotSettings, getTileSettings, getCompositeTileSettings, getDerivedTileSettings,
   readGlobalSettings,
-  MOCK_PORT,
 };

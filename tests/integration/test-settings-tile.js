@@ -7,8 +7,9 @@ const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin,
   createSlot, deleteSlot,
-  mockReset, readGlobalSettings,
+  readGlobalSettings,
 } = require('./helpers');
+const { mockReset } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const SETTINGS_ACTION = PRODUCT.action("settings");

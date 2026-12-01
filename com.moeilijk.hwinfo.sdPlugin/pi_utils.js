@@ -13,6 +13,18 @@ function normalizeReadingType(t) {
   }
 }
 
+// uniqueName returns name when no item in taken carries it yet, and otherwise
+// the name with the first free number behind it: "New", "New 2", "New 3".
+// Everything the user adds by name goes through it, as in the plugin.
+function uniqueName(name, taken) {
+  var inUse = {};
+  (taken || []).forEach(function (t) { inUse["=" + t] = true; });
+  if (!inUse["=" + name]) return name;
+  for (var n = 2; ; n++) {
+    if (!inUse["=" + name + " " + n]) return name + " " + n;
+  }
+}
+
 function naturalCompare(left, right) {
   var a = String(left || "");
   var b = String(right || "");
@@ -200,5 +212,20 @@ function applyProductTexts(root) {
     var html = lookup(el.getAttribute("data-product-html"));
     if (typeof html === "string") el.innerHTML = html;
   });
+  // data-product-replace marks the place of a block that only some products
+  // have: the element makes way for the product's html, or goes when the
+  // product has none.
+  Array.prototype.forEach.call(root.querySelectorAll("[data-product-replace]"), function (el) {
+    var html = lookup(el.getAttribute("data-product-replace"));
+    if (typeof html === "string") el.outerHTML = html;
+    else if (el.parentNode) el.parentNode.removeChild(el);
+  });
+  // The product's own styles.
+  if (typeof PRODUCT.css === "string" && root.head && !root.getElementById("product-css")) {
+    var style = root.createElement("style");
+    style.id = "product-css";
+    style.textContent = PRODUCT.css;
+    root.head.appendChild(style);
+  }
 }
 if (typeof document !== "undefined") applyProductTexts(document);

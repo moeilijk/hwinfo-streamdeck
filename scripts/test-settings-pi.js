@@ -106,6 +106,9 @@ function loadSandbox(opts = {}) {
   sandbox.window = sandbox;
 
   vm.createContext(sandbox);
+  // The page loads product.js before settings_pi.js: it holds the product's
+  // part of the inspector.
+  vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/product.js", "utf8"), sandbox);
   vm.runInContext(fs.readFileSync(PRODUCT.pluginDir + "/settings_pi.js", "utf8"), sandbox);
 
   sandbox.websocket = {

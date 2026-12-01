@@ -911,7 +911,7 @@ func TestUpdateDialPageDrawsFullscreenIndicatorOnlyWhenEnabled(t *testing.T) {
 			divisorCache:     make(map[string]divisorCacheEntry),
 			pollTimeCacheTTL: time.Second,
 		}
-		p.backend = &bridgeBackend{
+		p.backend = &testBackend{
 			hw: stubHardwareService{
 				pollTime: uint64(time.Now().UnixNano()),
 				readingsBySensor: map[string][]hwsensorsservice.Reading{
@@ -1061,7 +1061,7 @@ func TestUpdateDialPageKeepsSnoozeWhenThresholdDrops(t *testing.T) {
 		divisorCache:     make(map[string]divisorCacheEntry),
 		pollTimeCacheTTL: time.Second,
 	}
-	p.backend = &bridgeBackend{
+	p.backend = &testBackend{
 		hw: stubHardwareService{
 			pollTime: uint64(time.Now().UnixNano()),
 			readingsBySensor: map[string][]hwsensorsservice.Reading{
@@ -1122,7 +1122,7 @@ func newBringToFrontPlugin(bringToFront bool) (*Plugin, *dialActionSettings, *di
 		divisorCache:     make(map[string]divisorCacheEntry),
 		pollTimeCacheTTL: time.Second,
 	}
-	p.backend = &bridgeBackend{
+	p.backend = &testBackend{
 		hw: stubHardwareService{
 			pollTime: uint64(time.Now().UnixNano()),
 			readingsBySensor: map[string][]hwsensorsservice.Reading{

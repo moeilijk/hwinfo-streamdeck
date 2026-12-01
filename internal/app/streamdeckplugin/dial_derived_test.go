@@ -54,7 +54,7 @@ func newDerivedDialFixture(t *testing.T, formula string, slots ...derivedSlotSet
 	useRepoFont(t)
 	f := newTileFixture(t)
 	hw := &valueHW{pollTime: uint64(time.Now().UnixNano())}
-	f.p.backend = &bridgeBackend{hw: hw}
+	f.p.backend = &testBackend{hw: hw}
 
 	source := &derivedSource{Formula: formula, SlotCount: len(slots)}
 	copy(source.Slots[:], slots)

@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,7 +19,18 @@ import (
 // the render tests draw text wherever `go test` is started from.
 func useRepoFont(t *testing.T) {
 	t.Helper()
-	ttf, err := os.ReadFile("../../../" + productID + ".sdPlugin/DejaVuSans-Bold.ttf")
+	// The font ships in the plugin directory, whatever product it is of. Where
+	// the core stands on its own, it is with the shared inspector files.
+	var fonts []string
+	for _, place := range []string{"../../../*.sdPlugin", "../pi"} {
+		if fonts, _ = filepath.Glob(place + "/DejaVuSans-Bold.ttf"); len(fonts) > 0 {
+			break
+		}
+	}
+	if len(fonts) == 0 {
+		t.Fatal("no directory with DejaVuSans-Bold.ttf in the repository")
+	}
+	ttf, err := os.ReadFile(fonts[0])
 	if err != nil {
 		t.Fatalf("read plugin font: %v", err)
 	}

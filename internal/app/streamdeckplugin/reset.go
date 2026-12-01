@@ -28,8 +28,8 @@ func (p *Plugin) takePendingScaleReset(context string, pollTime uint64) bool {
 
 // resetReadingScale asks the sensor source to reset the MIN/MAX of the tile's
 // reading. What the source can do is the product-specific part: see
-// sourceResetSupported, resetSourceMinMax and sameResetTarget in
-// reset_source.go.
+// sourceResetSupported and resetSourceMinMax in the product's
+// reset_source file.
 func (p *Plugin) resetReadingScale(context string, settings actionSettings) {
 	if !p.sourceResetSupported() {
 		return
@@ -46,7 +46,7 @@ func (p *Plugin) resetReadingScale(context string, settings actionSettings) {
 	p.mu.Unlock()
 	go func() {
 		defer func() { p.mu.Lock(); delete(p.scaleResetBusy, context); p.mu.Unlock() }()
-		if err := p.resetSourceMinMax(settings); err != nil {
+		if err := p.resetSourceMinMax(settings.SensorUID, settings.ReadingID); err != nil {
 			log.Printf("Reset MIN/MAX for %s: %v", settings.ReadingLabel, err)
 			return
 		}
@@ -62,4 +62,10 @@ func (p *Plugin) resetReadingScale(context string, settings actionSettings) {
 		p.mu.Unlock()
 		log.Printf("Reset MIN/MAX for %s", settings.ReadingLabel)
 	}()
+}
+
+// sameResetTarget reports whether two settings point at the same reading of
+// the same source. The source is part of the sensor UID.
+func sameResetTarget(a, b *actionSettings) bool {
+	return a.SensorUID == b.SensorUID && a.ReadingID == b.ReadingID
 }

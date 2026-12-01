@@ -1,3 +1,5 @@
+//go:build !coreonly
+
 package streamdeckplugin
 
 // The product this plugin is built for. This is the one file of the shared

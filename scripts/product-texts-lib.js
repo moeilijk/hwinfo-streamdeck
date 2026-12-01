@@ -46,4 +46,12 @@ function productElements(document) {
   return out;
 }
 
-module.exports = { loadPage, productElements };
+// settingsElements returns everything the Settings inspector shows, as html:
+// its controls differ per product (the source profiles of one product, none
+// for another), so the whole page is held to what was recorded.
+function settingsElements(document) {
+  const wrapper = document.querySelector(".sdpi-wrapper");
+  return { wrapperHtml: squeeze(wrapper ? wrapper.innerHTML : "").replace(/> </g, "><") };
+}
+
+module.exports = { loadPage, productElements, settingsElements };

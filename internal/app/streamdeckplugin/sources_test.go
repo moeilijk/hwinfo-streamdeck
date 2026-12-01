@@ -11,7 +11,7 @@ import (
 
 func pluginWithSources(sources []hwsensorsservice.Source) *Plugin {
 	return &Plugin{
-		backend: &bridgeBackend{hw: stubHardwareService{sources: sources}},
+		backend: &testBackend{hw: stubHardwareService{sources: sources}},
 	}
 }
 

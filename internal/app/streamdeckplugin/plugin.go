@@ -29,7 +29,7 @@ type Plugin struct {
 	scaleResetAfter map[string]uint64
 	mu              sync.RWMutex // protects maps and cached state below
 
-	backend     sourceBackend // the sensor sources (source_backend_hwinfo.go)
+	backend     sourceBackend // the sensor sources (the source_backend file of the product)
 	sourceCache sourceCache   // the source list, cached for pollTimeCacheTTL
 	sd          *streamdeck.StreamDeck
 	am          *actionManager
@@ -98,7 +98,6 @@ func pollTimeCacheTTLForInterval(interval time.Duration) time.Duration {
 func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 	p := &Plugin{
 		am:                newActionManager(defaultPollInterval),
-		backend:           newBridgeBackend(),
 		graphs:            make(map[string]*graph.Graph),
 		lastPollTime:      make(map[string]uint64),
 		lastRenderTime:    make(map[string]time.Time),
@@ -130,8 +129,7 @@ func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 		log.Printf("Warning: could not cache placeholder image\n")
 	}
 
-	// Bridge starts are deferred until global settings arrive (OnDidReceiveGlobalSettings).
-	// NewPlugin does not start any bridge here.
+	p.backend = newSourceBackend(p)
 	p.sd = streamdeck.NewStreamDeck(port, uuid, event, info)
 	return p, nil
 }

@@ -14,6 +14,8 @@
 
 <body>
   <div class="sdpi-wrapper localbody">
+    <div data-product-replace="settings.sourcesHtml"></div>
+
     <div class="sdpi-heading">Refresh Rate</div>
 
     <div class="sdpi-item">
@@ -32,7 +34,7 @@
       <details class="message info">
         <summary>Info</summary>
         <p>Lower values = faster updates but higher CPU usage.</p>
-        <p>Tiles follow the HWiNFO polling rate; readings can never update faster than HWiNFO scans its sensors.</p>
+        <p data-product-replace="settings.refreshHelpHtml"></p>
         <p>Changes apply immediately to all sensor tiles.</p>
       </details>
     </div>
@@ -167,7 +169,7 @@
     <div class="sdpi-heading">Status</div>
 
     <div class="sdpi-item">
-      <div class="sdpi-item-label">HWiNFO Connection</div>
+      <div data-product-replace="settings.connectionLabelHtml"></div>
       <div class="sdpi-item-value" id="connectionStatus" style="color: #999;">Checking...</div>
     </div>
 
@@ -177,7 +179,9 @@
     </div>
   </div>
 
-  <script src="settings_pi.js?v=V5-prep.1"></script>
+  <script src="product.js?v=V5-prep.3"></script>
+  <script src="pi_utils.js?v=V5-prep.3"></script>
+  <script src="settings_pi.js?v=V5-prep.3"></script>
 </body>
 
 </html>

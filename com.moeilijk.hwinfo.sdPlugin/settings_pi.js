@@ -1,7 +1,7 @@
-// Settings Property Inspector for the HWiNFO settings tile
+// Settings Property Inspector for the Settings tile
 var websocket = null,
   uuid = null,
-  action = "com.moeilijk.hwinfo.settings",
+  action = PRODUCT.id + ".settings",
   actionInfo = {},
   inInfo = {},
   context = null,
@@ -159,7 +159,7 @@ function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, 
       context = qs.get("context");
     }
     if (!action) {
-      action = qs.get("action") || "com.moeilijk.hwinfo.settings";
+      action = qs.get("action") || PRODUCT.id + ".settings";
     }
   } catch (_err) {
     // Ignore URL parsing errors in constrained PI runtimes.
@@ -233,6 +233,10 @@ function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, 
       if (rateEl) {
         rateEl.textContent = interval + "ms";
       }
+      // What the product keeps in the global settings.
+      if (PRODUCT.settings && PRODUCT.settings.onGlobalSettings) {
+        PRODUCT.settings.onGlobalSettings(settings);
+      }
       if (Array.isArray(settings.globalThresholds)) {
         globalThresholds = settings.globalThresholds;
         renderGlobalThresholds(globalThresholds);
@@ -267,6 +271,10 @@ function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, 
         if (currentRateEl) {
           currentRateEl.textContent = payload.currentRate + "ms";
         }
+      }
+      // What the product added to the status.
+      if (PRODUCT.settings && PRODUCT.settings.onStatus) {
+        PRODUCT.settings.onStatus(payload);
       }
     }
   };
@@ -327,7 +335,6 @@ function scheduleTileSettingsSave() {
 // Expose handlers for inline PI control attributes.
 window.saveTileSettings = saveTileSettings;
 window.scheduleTileSettingsSave = scheduleTileSettingsSave;
-
 function isActivelyEditing(el) {
   return !!el && document.activeElement === el;
 }
@@ -355,6 +362,11 @@ function bindUIHandlers() {
     return;
   }
 
+  // The controls of the product's part of the page.
+  if (PRODUCT.settings && PRODUCT.settings.bind) {
+    PRODUCT.settings.bind();
+  }
+
   pollEl.addEventListener("change", function(e) {
     if (!websocket || websocket.readyState !== 1) {
       return;
@@ -362,9 +374,6 @@ function bindUIHandlers() {
     var interval = normalizeInterval(e.target.value);
     e.target.value = interval;
 
-    // The plugin writes the complete global settings (setPollInterval below).
-    // Stream Deck replaces the stored global settings on every
-    // setGlobalSettings, so the Property Inspector never writes them itself.
     var rateEl = byId("currentRate");
     if (rateEl) {
       rateEl.textContent = interval + "ms";

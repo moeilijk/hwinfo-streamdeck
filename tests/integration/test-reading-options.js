@@ -13,10 +13,9 @@ const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sdpi,
   httpPost, createSlot, deleteSlot,
-  mockSet, mockReset,
   getTileSettings, getSlotSettings,
-  MOCK_PORT,
 } = require('./helpers');
+const { mockSet, mockReset, mockSource, mockReadings, mockMinMax } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const sharp = require(path.resolve(__dirname, '../../../DeckBridge/node_modules/sharp'));
@@ -30,34 +29,6 @@ const KEY_RANGE    = 23;  // tile for the Range modes, reads "CPU Total"
 
 const RESET_PATH = '/mockcpu/0/temperature/0'; // "CPU Package", the tile's reading
 const OTHER_PATH = '/mockcpu/0/load/0';        // "CPU Total", must stay untouched
-
-// Min/Value/Max of every local mock reading, straight from the mock-bridge.
-function mockReadings() {
-  return new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port: MOCK_PORT, path: '/list' }, res => {
-      let out = '';
-      res.on('data', c => out += c);
-      res.on('end', () => {
-        const found = {};
-        JSON.parse(out).forEach(r => { found[r.path] = { min: r.min, value: r.current, max: r.max }; });
-        resolve(found);
-      });
-    }).on('error', reject);
-  });
-}
-
-// Set the MIN/MAX the mock-bridge reports for a reading.
-function mockMinMax(readingPath, min, max) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ path: readingPath, min, max });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/minmax', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => { res.resume(); res.on('end', () => res.statusCode === 200 ? resolve() : reject(new Error('mock /minmax ' + res.statusCode))); });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
-}
 
 async function configureTile(wsPort, ctx, sensorUID, readingLabel) {
   const { ws, payload } = await connectPI(wsPort, ctx, READING_ACTION);
@@ -110,22 +81,6 @@ async function keyLit(piPort, keyIndex) {
     if (data[o] > 110 && data[o + 1] > 110 && data[o + 2] > 110) lit++;
   }
   return lit / (info.width * info.height);
-}
-
-// Takes the mock source away or brings it back.
-function mockSource(available) {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify({ id: 'local', available });
-    const req = http.request({ host: '127.0.0.1', port: MOCK_PORT, path: '/source', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-    }, res => {
-      res.resume();
-      res.on('end', () => res.statusCode === 200 ? resolve() : reject(new Error('mock /source ' + res.statusCode)));
-    });
-    req.on('error', reject);
-    req.write(data);
-    req.end();
-  });
 }
 
 // Waits until the share of green on the key is zero (want=false) or above it.

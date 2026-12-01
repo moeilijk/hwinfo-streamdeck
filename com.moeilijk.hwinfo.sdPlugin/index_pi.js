@@ -11,6 +11,7 @@ var websocket = null,
   currentSources = [], // sensor sources (local + remote machines) for the Source filter
   currentReadings = [], // store readings to look up unit when selection changes
   thresholdAdvancedOpen = {},
+  favoriteJustSaved = false,
   thresholdSignature = null,
   catalogControlsInitialized = false,
   snoozeControlsInitialized = false,
@@ -559,6 +560,9 @@ function setupCatalogControls() {
   var favoriteToggleBtn = document.querySelector("#favoriteToggleBtn");
   if (favoriteToggleBtn) {
     favoriteToggleBtn.onclick = function() {
+      // Saving the current reading puts the Favorite select on it once the
+      // plugin has stored it.
+      favoriteJustSaved = !currentFavoriteSelection();
       sendValueToPlugin({
         key: "toggleFavoriteCurrent",
         value: "toggle"
@@ -758,13 +762,21 @@ function renderFavoriteControls() {
     favoriteSelect.add(option);
   });
 
+  // The select stays where the user put it. It moves to the favorite that was
+  // just saved, and when its favorite is gone (deleted) it falls back to the
+  // favorite of the tile's reading, or to no choice.
   var selectedValue = previousValue;
-  if (!selectedValue && currentFavorite) {
+  if (favoriteJustSaved && currentFavorite) {
     selectedValue = currentFavorite.id;
+    favoriteJustSaved = false;
   }
-  favoriteSelect.value = selectedValue && favorites.some(function(favorite) {
+  var stillThere = selectedValue && favorites.some(function(favorite) {
     return favorite.id === selectedValue;
-  }) ? selectedValue : "";
+  });
+  if (!stillThere) {
+    selectedValue = currentFavorite ? currentFavorite.id : "";
+  }
+  favoriteSelect.value = selectedValue;
 
   applyBtn.disabled = favoriteSelect.value === "";
   removeBtn.disabled = favoriteSelect.value === "";

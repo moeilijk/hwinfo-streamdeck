@@ -21,9 +21,12 @@ import (
 // a partial object never erases the rest, and that every write by the plugin
 // carries the complete settings, Derived presets included.
 
+// productGlobalSettingsJSON holds what the product stores in the global
+// settings, and assertProductSettingsComplete checks it came through: see the
+// product's own test file.
 const fullGlobalSettings = `{
- "pollInterval": 2000,
- "favoriteReadings": [{"id":"f1","sensorUid":"/gpu","sensorName":"GPU","readingId":"3","readingLabel":"GPU Core","readingUnit":"°C"}],
+ "pollInterval": 2000,` + productGlobalSettingsJSON + `
+ "favoriteReadings": [{"id":"f1","sensorUid":"source_1::/gpu-nvidia/0","sensorName":"GPU","readingId":"3","readingLabel":"GPU Core","readingUnit":"°C"}],
  "globalThresholds": [{"id":"g1","name":"Hot","enabled":true,"operator":">","value":80}],
  "derivedPresets": [{"name":"old","formula":"sum","slotCount":2,"slots":[]}]
 }`
@@ -164,6 +167,7 @@ func receiveGlobalSettings(p *Plugin, raw string) {
 
 func assertCompleteSettings(t *testing.T, gs globalSettings, wantPresets string) {
 	t.Helper()
+	assertProductSettingsComplete(t, gs)
 	if len(gs.FavoriteReadings) != 1 || gs.FavoriteReadings[0].ID != "f1" {
 		t.Errorf("favorites = %+v, want f1", gs.FavoriteReadings)
 	}

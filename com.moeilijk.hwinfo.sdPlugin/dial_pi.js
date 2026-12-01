@@ -609,7 +609,8 @@ function findThreshold(page, thresholdId) {
 function addThresholdToSelectedPage(name) {
   var page = selectedPage();
   if (!page) return null;
-  page.thresholds.push(createThreshold(name));
+  var taken = page.thresholds.map(function (threshold) { return threshold.name; });
+  page.thresholds.push(createThreshold(uniqueName(name, taken)));
   saveSettings();
   return page.thresholds[page.thresholds.length - 1];
 }
@@ -867,7 +868,9 @@ function readingForPage(page) {
 
 function activeGlobalThresholdsForPage(page) {
   var reading = readingForPage(page);
-  var readingType = reading ? reading.type || "" : "";
+  // A global threshold names its type in the short form ("Temp"); the catalog
+  // carries the type as the source names it ("Temperature").
+  var readingType = normalizeReadingType(reading ? reading.type || "" : "");
   return (globalThresholds || []).filter(function (gt) {
     return !gt.readingType || gt.readingType === readingType;
   });
@@ -1062,7 +1065,9 @@ function pageFromPreset(preset, index) {
       graphUnit: slot.graphUnit || ""
     });
   }
-  var page = pageFromReading("", { id: 0, label: "" }, index, preset.name);
+  // Two pages from one preset get a title of their own.
+  var titles = (currentSettings.pages || []).map(function (existing) { return existing.title || ""; });
+  var page = pageFromReading("", { id: 0, label: "" }, index, uniqueName(preset.name, titles));
   page.derived = {
     formula: preset.formula || "sum",
     slotCount: Math.min(8, Math.max(2, Number(preset.slotCount) || 2)),

@@ -31,7 +31,7 @@ func (catalogHW) Sensors() ([]hwsensorsservice.Sensor, error) {
 // source only, so an inspector opens as fast with many sources as with one.
 func TestCatalogCarriesTheReadingsOfOneSource(t *testing.T) {
 	reading := []hwsensorsservice.Reading{stubReading{id: 1, typ: "Load", label: "CPU Total", unit: "%"}}
-	p := &Plugin{backend: &bridgeBackend{hw: catalogHW{stubHardwareService{
+	p := &Plugin{backend: &testBackend{hw: catalogHW{stubHardwareService{
 		readingsBySensor: map[string][]hwsensorsservice.Reading{"/cpu": reading, "remote0::/cpu": reading},
 	}}}}
 	sensors, err := p.backend.Sensors(time.Second)

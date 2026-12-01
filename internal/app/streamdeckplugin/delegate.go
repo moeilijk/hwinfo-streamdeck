@@ -57,10 +57,20 @@ func isSettingsPayload(m map[string]*json.RawMessage) bool {
 			return true
 		}
 	}
+	// The messages of the product's part of the Settings inspector.
+	for _, k := range productSettingsKeys {
+		if _, ok := m[k]; ok {
+			return true
+		}
+	}
 	return false
 }
 
-func (p *Plugin) sendSettingsStatus(action, context string) {
+// sendSettingsStatus sends the Settings inspector the poll rate and whether
+// the sensor source has data. The product adds its own fields to the payload
+// and judges the connection: with full it sends everything the inspector
+// shows, without it only what a periodic refresh needs.
+func (p *Plugin) sendSettingsStatus(action, context string, full bool) {
 	p.mu.RLock()
 	currentRate := p.globalSettings.PollInterval
 	p.mu.RUnlock()
@@ -69,15 +79,14 @@ func (p *Plugin) sendSettingsStatus(action, context string) {
 		currentRate = int(p.am.GetInterval().Milliseconds())
 	}
 
+	statusPayload := map[string]interface{}{
+		"currentRate": currentRate,
+	}
 	status := "Disconnected"
-	if pt, err := p.primaryPollTime(); err == nil && pt != 0 {
+	if p.productSettingsStatus(context, statusPayload, full) {
 		status = "Connected"
 	}
-
-	statusPayload := map[string]interface{}{
-		"connectionStatus": status,
-		"currentRate":      currentRate,
-	}
+	statusPayload["connectionStatus"] = status
 	if err := p.sd.SendToPropertyInspector(action, context, statusPayload); err != nil {
 		log.Printf("SendToPropertyInspector settings status failed: %v\n", err)
 	}
@@ -93,6 +102,9 @@ func (p *Plugin) OnConnected(c *websocket.Conn) {
 
 // OnWillAppear event
 func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
+	// Tile settings can have changed: the product looks at them again.
+	defer p.productSettingsChanged()
+
 	if event.Action == clockAction {
 		p.setClockSettings(event.Context, event.Payload.Settings)
 		return
@@ -164,6 +176,13 @@ func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
 		p.derivedSettings[event.Context] = &ds
 		p.derivedStates[event.Context] = &derivedState{graph: initDerivedGraph(&ds)}
 		p.mu.Unlock()
+		// Settings stored in an older format are written back converted, so
+		// the inspector reads the current format.
+		if _, converted := convertStoredSources(event.Payload.Settings); converted {
+			if err := p.sd.SetSettings(event.Context, &ds); err != nil {
+				log.Printf("OnWillAppear SetSettings converted: %v\n", err)
+			}
+		}
 		return
 	}
 
@@ -173,6 +192,13 @@ func (p *Plugin) OnWillAppear(event *streamdeck.EvWillAppear) {
 		p.compositeSettings[event.Context] = &cs
 		p.compositeStates[event.Context] = &compositeState{graphs: initCompositeGraphs(&cs)}
 		p.mu.Unlock()
+		// Settings stored in an older format are written back converted, so
+		// the inspector reads the current format.
+		if _, converted := convertStoredSources(event.Payload.Settings); converted {
+			if err := p.sd.SetSettings(event.Context, &cs); err != nil {
+				log.Printf("OnWillAppear SetSettings converted: %v\n", err)
+			}
+		}
 		return
 	}
 
@@ -502,7 +528,7 @@ func (p *Plugin) OnPropertyInspectorConnected(event *streamdeck.EvSendToPlugin) 
 	}
 
 	if p.isSettingsAction(event.Action, event.Context) {
-		p.sendSettingsStatus(settingsAction, event.Context)
+		p.sendSettingsStatus(settingsAction, event.Context, true)
 		return
 	}
 
@@ -593,6 +619,9 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 	if event.Action == clockAction {
 		return
 	}
+	// Tile settings can have changed: the product looks at them again.
+	defer p.productSettingsChanged()
+
 	var payload map[string]*json.RawMessage
 	err := json.Unmarshal(*event.Payload, &payload)
 	if err != nil {
@@ -626,13 +655,13 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 		targetContext := p.resolveSettingsContext(event.Context)
 		// Check for settingsConnected
 		if _, ok := payload["settingsConnected"]; ok {
-			p.sendSettingsStatus(settingsAction, targetContext)
+			p.sendSettingsStatus(settingsAction, targetContext, true)
 			return
 		}
 
 		// Check for periodic settings status refresh
 		if _, ok := payload["requestSettingsStatus"]; ok {
-			p.sendSettingsStatus(settingsAction, targetContext)
+			p.sendSettingsStatus(settingsAction, targetContext, false)
 			return
 		}
 
@@ -642,6 +671,11 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 			if err := json.Unmarshal(*raw, &intervalMs); err == nil && intervalMs > 0 {
 				p.setPollInterval(intervalMs)
 			}
+			return
+		}
+
+		// The messages of the product's part of the Settings inspector.
+		if p.handleProductSettingsMessage(targetContext, payload) {
 			return
 		}
 
@@ -714,7 +748,7 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 					log.Printf("updateTileAppearance SetSettings failed: %v\n", err)
 				}
 				p.updateSettingsTile(targetContext)
-				p.sendSettingsStatus(settingsAction, targetContext)
+				p.sendSettingsStatus(settingsAction, targetContext, true)
 			}
 			return
 		}
@@ -1005,6 +1039,9 @@ func (p *Plugin) OnSendToPlugin(event *streamdeck.EvSendToPlugin) {
 
 // OnDidReceiveSettings handles action settings updates persisted by Stream Deck.
 func (p *Plugin) OnDidReceiveSettings(event *streamdeck.EvDidReceiveSettings) {
+	// Tile settings can have changed: the product looks at them again.
+	defer p.productSettingsChanged()
+
 	if event.Action == clockAction {
 		p.setClockSettings(event.Context, event.Payload.Settings)
 		return
@@ -1074,7 +1111,7 @@ func (p *Plugin) OnDidReceiveSettings(event *streamdeck.EvDidReceiveSettings) {
 		}
 	}
 	p.updateSettingsTile(event.Context)
-	p.sendSettingsStatus(settingsAction, event.Context)
+	p.sendSettingsStatus(settingsAction, event.Context, true)
 }
 
 // OnDidReceiveGlobalSettings handles global settings from Stream Deck
@@ -1092,11 +1129,12 @@ func (p *Plugin) OnDidReceiveGlobalSettings(event *streamdeck.EvDidReceiveGlobal
 
 	// Merge instead of replace: a partial object (from a Property Inspector of
 	// an older version, which wrote only the field it changed) must not wipe
-	// the favorites, thresholds or presets.
+	// the favorites, thresholds, presets or what the product stores.
 	p.mu.RLock()
 	current := p.globalSettings
 	p.mu.RUnlock()
-	gs, incomplete, err := mergeGlobalSettings(current, *event.Payload.Settings)
+	raw, converted := convertStoredGlobalSettings(*event.Payload.Settings)
+	gs, incomplete, err := mergeGlobalSettings(current, raw)
 	if err != nil {
 		log.Printf("OnDidReceiveGlobalSettings: %v\n", err)
 		return
@@ -1115,20 +1153,26 @@ func (p *Plugin) OnDidReceiveGlobalSettings(event *streamdeck.EvDidReceiveGlobal
 	p.mu.Lock()
 	intervalChanged := gs.PollInterval != p.globalSettings.PollInterval
 	p.globalSettings = gs
+	productChanged := productGlobalSettingsLoaded(&p.globalSettings.productGlobalSettings, &p.globalSettings.productLegacyGlobalSettings)
 	if intervalChanged {
 		p.pollTimeCacheTTL = pollTimeCacheTTLForInterval(time.Duration(gs.PollInterval) * time.Millisecond)
 	}
 	p.mu.Unlock()
+	p.invalidateSourceCache()
+	p.productSettingsChanged()
+
+	if productChanged || incomplete || converted {
+		p.mu.RLock()
+		persist := p.globalSettings
+		p.mu.RUnlock()
+		if err := p.sd.SetGlobalSettings(persist); err != nil {
+			log.Printf("SetGlobalSettings persist failed: %v\n", err)
+		}
+	}
 
 	if intervalChanged {
 		interval := time.Duration(gs.PollInterval) * time.Millisecond
 		p.am.SetInterval(interval)
-	}
-
-	if incomplete {
-		if err := p.sd.SetGlobalSettings(gs); err != nil {
-			log.Printf("SetGlobalSettings persist failed: %v\n", err)
-		}
 	}
 
 	p.updateAllSettingsTiles()

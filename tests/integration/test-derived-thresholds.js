@@ -2,15 +2,15 @@
 // Derived tile tests: global threshold auto-apply, suppress/unsuppress, settings persistence.
 // Derived tiles have no per-tile addThreshold UI; thresholds come from global thresholds only.
 //
-// Key indices 24–26 (keys 30/31 are DeckBridge nav keys on the XL device).
+// Key indices 24–26.
 
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   createSlot, deleteSlot,
-  mockSet, mockReset,
   getDerivedTileSettings, getTileSettings, readGlobalSettings,
 } = require('./helpers');
+const { prepareSource, mockSet, mockReset } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const SETTINGS_ACTION = PRODUCT.action("settings");
@@ -84,6 +84,7 @@ async function run() {
   const readingCtx  = await createSlot(piPort, KEY_READING,  READING_ACTION);
   await sleep(1000);
 
+  await prepareSource(wsPort, settingsCtx);
   await sleep(1500);
 
   // Configure derived tile: 2 slots, formula=average, both CPU Package temp

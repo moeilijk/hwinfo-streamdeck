@@ -9,9 +9,9 @@ const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   createSlot, deleteSlot,
-  mockSet, mockReset,
   getCompositeTileSettings,
 } = require('./helpers');
+const { prepareSource, mockSet, mockReset } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const SETTINGS_ACTION  = PRODUCT.action("settings");
@@ -95,6 +95,7 @@ async function run() {
   const compositeCtx = await createSlot(piPort, KEY_COMPOSITE, COMPOSITE_ACTION);
   await sleep(1000);
 
+  await prepareSource(wsPort, settingsCtx);
   await sleep(1500);
 
   console.log('setup complete');

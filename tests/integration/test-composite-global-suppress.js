@@ -8,9 +8,9 @@ const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   createSlot, deleteSlot,
-  mockSet, mockReset,
   getCompositeTileSettings, getTileSettings, readGlobalSettings,
 } = require('./helpers');
+const { mockSet, mockReset } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const SETTINGS_ACTION  = PRODUCT.action("settings");

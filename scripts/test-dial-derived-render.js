@@ -194,8 +194,8 @@ function check(condition, message) {
   receive({
     derivedPresets: presets(),
     globalThresholds: [
-      { id: "load", name: "High load", readingType: "Load", operator: ">=", value: 90 },
-      { id: "temp", name: "Hot", readingType: "Temperature", operator: ">=", value: 80 },
+      { id: "load", name: "High load", readingType: "Usage", operator: ">=", value: 90 },
+      { id: "temp", name: "Hot", readingType: "Temp", operator: ">=", value: 80 },
     ],
     dialSettings: { activeIndex: 0, pages: [] },
   });
@@ -203,6 +203,24 @@ function check(condition, message) {
   const rows = Array.from(win.document.querySelectorAll("#globalRefsContainer .sdpi-item-label")).map((el) => el.textContent).join(",");
   check(rows === "High load", "a derived page over Load readings lists the Load thresholds only, got " + rows);
   check(!$(win, "globalThresholdsSection").hidden, "the Global Thresholds section shows for a derived page");
+}
+
+// A reading page lists the global thresholds of its type. The catalog names
+// the type as the source does ("Temperature"), a threshold in the short form
+// the Settings inspector stores ("Temp").
+{
+  const { win, receive } = bootPi();
+  receive({ catalog: { sensors: catalog.sensors, readings: [{ id: "1", sensorUid: "/cpu", label: "CPU Package", type: "Temperature", unit: "°C", category: "cpu" }] } });
+  receive({
+    globalThresholds: [
+      { id: "temp", name: "Hot", readingType: "Temp", operator: ">=", value: 80 },
+      { id: "fan", name: "Fan stalled", readingType: "Fan", operator: "<=", value: 100 },
+      { id: "any", name: "Any", readingType: "", operator: ">=", value: 1 },
+    ],
+    dialSettings: { activeIndex: 0, pages: [{ sensorUid: "/cpu", readingId: "1", isValid: true }] },
+  });
+  const rows = Array.from(win.document.querySelectorAll("#globalRefsContainer .sdpi-item-label")).map((el) => el.textContent).join(",");
+  check(rows === "Hot,Any", "a Temperature page lists the Temp thresholds and those of all types, got " + rows);
 }
 
 console.log("test-dial-derived-render: ok (" + checks + " checks)");

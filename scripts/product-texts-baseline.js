@@ -9,12 +9,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const PRODUCT = require("./product-env");
-const { loadPage, productElements } = require("./product-texts-lib");
+const { loadPage, productElements, settingsElements } = require("./product-texts-lib");
 
 const dir = process.argv[2] || path.join(__dirname, "..", PRODUCT.pluginDir);
 const out = {};
 for (const page of ["index_pi.html", "composite_pi.html", "derived_pi.html", "dial_pi.html"]) {
   out[page] = productElements(loadPage(dir, page));
 }
+out["settings_pi.html"] = settingsElements(loadPage(dir, "settings_pi.html"));
 fs.writeFileSync(path.join(__dirname, "product-texts.json"), JSON.stringify(out, null, 2) + "\n");
 console.log("wrote scripts/product-texts.json");

@@ -159,7 +159,7 @@ func newTileFixture(t *testing.T) *tileFixture {
 	rec := newSDRecorder(t)
 	hw := &tileHW{}
 	p := &Plugin{
-		backend:           &bridgeBackend{hw: hw},
+		backend:           &testBackend{hw: hw},
 		sd:                rec.sd,
 		lastPollTime:      map[string]uint64{},
 		lastRenderTime:    map[string]time.Time{},

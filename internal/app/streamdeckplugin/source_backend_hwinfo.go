@@ -1,3 +1,5 @@
+//go:build !coreonly
+
 package streamdeckplugin
 
 import (
@@ -150,28 +152,6 @@ func (b *bridgeBackend) service() (hwsensorsservice.HardwareService, error) {
 		return nil, fmt.Errorf("HWiNFO bridge not ready")
 	}
 	return hw, nil
-}
-
-// withTimeout runs call and gives up after timeout.
-func withTimeout[T any](timeout time.Duration, what string, call func() (T, error)) (T, error) {
-	type result struct {
-		v   T
-		err error
-	}
-	ch := make(chan result, 1)
-	go func() {
-		v, err := call()
-		ch <- result{v, err}
-	}()
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	select {
-	case res := <-ch:
-		return res.v, res.err
-	case <-timer.C:
-		var zero T
-		return zero, fmt.Errorf("%s timeout", what)
-	}
 }
 
 // Sources lists the sources the bridge reports. The bridge lists the local

@@ -16,7 +16,7 @@ func TestApplyReadingSettingsUsesBridge(t *testing.T) {
 	)
 
 	p := &Plugin{
-		backend: &bridgeBackend{
+		backend: &testBackend{
 			hw: stubHardwareService{
 				readingsBySensor: map[string][]hwsensorsservice.Reading{
 					sensorUID: {

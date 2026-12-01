@@ -62,6 +62,8 @@ if node -e "require('../DeckBridge/node_modules/jsdom')" >/dev/null 2>&1 \
   node scripts/test-dial-derived-render.js
   echo "test: reading options render (jsdom, real CSS)"
   node scripts/test-reading-options-render.js
+  echo "test: add and delete in the inspectors (jsdom, real DOM)"
+  node scripts/test-add-delete-render.js
 else
   echo "skip: dial bulk render (jsdom not reachable)"
 fi
