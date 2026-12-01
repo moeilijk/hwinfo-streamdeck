@@ -138,7 +138,7 @@ func readingTitleText(s *actionSettings) string {
 	if s.ReadingLabel != "" {
 		return s.ReadingLabel
 	}
-	return productShort
+	return productInfo.Short
 }
 
 func readingTitleImage(s *actionSettings) *image.RGBA {

@@ -118,7 +118,7 @@ func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 
 	// Cache placeholder image at startup.
 	// Preferred source is settings/default tile art (startup chip).
-	for _, candidate := range []string{"./settingsImage.png", "./defaultImage.png", "./launch-" + productBin + ".png"} {
+	for _, candidate := range []string{"./settingsImage.png", "./defaultImage.png", "./launch-" + productInfo.Bin + ".png"} {
 		if bts, err := os.ReadFile(candidate); err == nil {
 			p.placeholderImage = bts
 			log.Printf("Cached settings placeholder image from %s\n", candidate)
@@ -129,7 +129,7 @@ func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
 		log.Printf("Warning: could not cache placeholder image\n")
 	}
 
-	p.backend = newSourceBackend(p)
+	p.backend = product.NewSourceBackend(p)
 	p.sd = streamdeck.NewStreamDeck(port, uuid, event, info)
 	return p, nil
 }

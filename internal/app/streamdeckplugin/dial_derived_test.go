@@ -138,7 +138,7 @@ func TestDerivedDialPageWithoutData(t *testing.T) {
 	f := newDerivedDialFixture(t, "average", coreSlot(1), coreSlot(2))
 	f.hw.pollTime = uint64(time.Now().Add(-time.Minute).UnixNano())
 	f.p.invalidateSourceCache()
-	if render, _ := f.page(); render.messageValue != productShort+" unavailable" || len(render.image) != 0 {
+	if render, _ := f.page(); render.messageValue != productInfo.Short+" unavailable" || len(render.image) != 0 {
 		t.Fatalf("a stopped source gives %q and %d image bytes", render.messageValue, len(render.image))
 	}
 

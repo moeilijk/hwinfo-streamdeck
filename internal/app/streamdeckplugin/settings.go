@@ -16,7 +16,7 @@ func decodeActionSettings(raw *json.RawMessage) (actionSettings, bool, error) {
 	if raw == nil || *raw == nil {
 		return settings, false, nil
 	}
-	raw, converted := convertStoredSources(raw)
+	raw, converted := product.ConvertStoredSources(raw)
 	if err := json.Unmarshal(*raw, &settings); err == nil {
 		return settings, converted, nil
 	}

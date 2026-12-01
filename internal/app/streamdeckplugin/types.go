@@ -4,16 +4,13 @@ import "encoding/json"
 
 // globalSettings represents plugin-wide settings (not per-action)
 type globalSettings struct {
-	PollInterval int `json:"pollInterval"` // milliseconds: 250..10000
-	// What the product stores next to the core's settings, on the same level
-	// of the JSON object.
-	productGlobalSettings
+	PollInterval     int               `json:"pollInterval"`               // milliseconds: 250..10000
 	FavoriteReadings []favoriteReading `json:"favoriteReadings,omitempty"` // shared favorites for all tiles
 	GlobalThresholds []Threshold       `json:"globalThresholds,omitempty"` // shared threshold library
 	DerivedPresets   json.RawMessage   `json:"derivedPresets,omitempty"`   // Derived presets, owned by the Derived Property Inspector
-	// Fields of the product that are stored after the core's, which is where
-	// a product that had them before this split wrote them.
-	productLegacyGlobalSettings
+	// What the product stores next to the core's settings, on the same level
+	// of the JSON object. The core keeps it and does not read it.
+	Product productData `json:"-"`
 }
 
 // settingsTileSettings stores per-tile appearance settings for the settings action
@@ -24,8 +21,9 @@ type settingsTileSettings struct {
 	Title            string `json:"title"`            // title text, like graph tiles
 	TitleColor       string `json:"titleColor"`       // title color, like graph tiles
 	ShowTitleInGraph *bool  `json:"showTitleInGraph"` // mirrors graph tile title behavior
-	// What the product stores with a settings tile.
-	productSettingsTileSettings
+	// What the product stores with a settings tile. The core keeps it and
+	// does not read it.
+	Product productData `json:"-"`
 }
 
 // Threshold represents a single configurable threshold level

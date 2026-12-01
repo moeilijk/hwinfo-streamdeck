@@ -26,7 +26,7 @@ type derivedState struct {
 // decodeDerivedSettings decodes raw JSON and fills in defaults for missing fields.
 func decodeDerivedSettings(raw *json.RawMessage) (derivedActionSettings, error) {
 	var s derivedActionSettings
-	raw, _ = convertStoredSources(raw)
+	raw, _ = product.ConvertStoredSources(raw)
 	if raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err

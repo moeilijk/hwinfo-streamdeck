@@ -12,11 +12,6 @@ import "errors"
 
 var errResetUnsupported = errors.New("the sensor source cannot reset MIN/MAX")
 
-// sourceResetSupported reports whether the sensor source can reset MIN/MAX.
-func (p *Plugin) sourceResetSupported() bool {
-	return false
-}
-
 // resetSourceMinMax resets the MIN/MAX of the reading behind settings at the
 // sensor source.
 func (p *Plugin) resetSourceMinMax(sensorUID string, readingID int32) error {

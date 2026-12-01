@@ -45,3 +45,50 @@ func (p *Plugin) sourceHasData(sourceID string) bool {
 	pt, err := p.pollTimeForUID(hwsensorsservice.ComposeSensorUID(sourceID, ""))
 	return err == nil && pt != 0
 }
+
+// productGlobal is what the product stores in the global settings.
+func (p *Plugin) productGlobal() productData {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.globalSettings.Product
+}
+
+// changeProductGlobal lets change edit a copy of what the product stores in
+// the global settings, keeps the outcome, and returns the complete global
+// settings as they are afterwards, for the caller to store.
+func (p *Plugin) changeProductGlobal(change func(data productData)) globalSettings {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.globalSettings.Product = p.globalSettings.Product.with(change)
+	return p.globalSettings
+}
+
+// settingsTilesProduct is what the product stores with each Settings tile on
+// the deck, by context.
+func (p *Plugin) settingsTilesProduct() map[string]productData {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	out := make(map[string]productData, len(p.settingsContexts))
+	for context, ts := range p.settingsContexts {
+		if ts != nil {
+			out[context] = ts.Product
+		}
+	}
+	return out
+}
+
+// changeSettingsTileProduct lets change edit a copy of what the product
+// stores with the Settings tile of a context, and writes the settings of that
+// tile to Stream Deck. what names the caller in the log.
+func (p *Plugin) changeSettingsTileProduct(context string, change func(data productData), what string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ts := p.settingsContexts[context]
+	if ts == nil {
+		return
+	}
+	ts.Product = ts.Product.with(change)
+	if err := p.sd.SetSettings(context, ts); err != nil {
+		log.Printf("%s SetSettings: %v\n", what, err)
+	}
+}

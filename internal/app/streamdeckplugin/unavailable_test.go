@@ -375,7 +375,7 @@ func TestDialPageUnavailableWhenPollTimeStopsAdvancing(t *testing.T) {
 		wantMessage           string
 	}{
 		{"local polling", localUID, true, true, ""},
-		{"local stopped polling", localUID, false, true, productShort + " unavailable"},
+		{"local stopped polling", localUID, false, true, productInfo.Short + " unavailable"},
 		{"remote polling", remoteUID, true, true, ""},
 		{"remote stopped polling", remoteUID, true, false, "Source unavailable"},
 	} {

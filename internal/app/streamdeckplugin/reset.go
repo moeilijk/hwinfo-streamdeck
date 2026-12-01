@@ -31,7 +31,7 @@ func (p *Plugin) takePendingScaleReset(context string, pollTime uint64) bool {
 // sourceResetSupported and resetSourceMinMax in the product's
 // reset_source file.
 func (p *Plugin) resetReadingScale(context string, settings actionSettings) {
-	if !p.sourceResetSupported() {
+	if !product.ResetSupported() {
 		return
 	}
 	p.mu.Lock()
@@ -46,7 +46,7 @@ func (p *Plugin) resetReadingScale(context string, settings actionSettings) {
 	p.mu.Unlock()
 	go func() {
 		defer func() { p.mu.Lock(); delete(p.scaleResetBusy, context); p.mu.Unlock() }()
-		if err := p.resetSourceMinMax(settings.SensorUID, settings.ReadingID); err != nil {
+		if err := product.ResetMinMax(p, settings.SensorUID, settings.ReadingID); err != nil {
 			log.Printf("Reset MIN/MAX for %s: %v", settings.ReadingLabel, err)
 			return
 		}

@@ -103,7 +103,7 @@ func (p *Plugin) rebuildCompositeGraph(ctx string, slotIdx int) {
 // decodeCompositeSettings decodes raw JSON and fills in defaults for missing fields.
 func decodeCompositeSettings(raw *json.RawMessage) (compositeActionSettings, error) {
 	var s compositeActionSettings
-	raw, _ = convertStoredSources(raw)
+	raw, _ = product.ConvertStoredSources(raw)
 	if raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err

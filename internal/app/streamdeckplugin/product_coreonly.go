@@ -16,19 +16,6 @@ import (
 // of the product files of a plugin proves that no core file uses a name from
 // a product file.
 
-const (
-	productID    = "com.example.core"
-	productName  = "Core Test Source"
-	productShort = "CORE"
-	productBin   = "core"
-)
-
-// productGlobalSettings and productSettingsTileSettings are what a product
-// stores next to the core's settings: nothing here.
-type productGlobalSettings struct{}
-type productLegacyGlobalSettings struct{}
-type productSettingsTileSettings struct{}
-
 // noSourceBackend is the backend of this product: it has no source. The
 // core tests bring their own (backend_double_test.go).
 type noSourceBackend struct{}
@@ -48,33 +35,44 @@ func (noSourceBackend) Readings(string, time.Duration) ([]hwsensorsservice.Readi
 	return nil, errNoSource
 }
 
-func newSourceBackend(p *Plugin) sourceBackend { return noSourceBackend{} }
+// coreOnlyProduct is the Product of the core built on its own.
+type coreOnlyProduct struct{}
 
-func convertStoredSources(raw *json.RawMessage) (*json.RawMessage, bool) { return raw, false }
+func builtProduct() Product { return coreOnlyProduct{} }
 
-func convertStoredGlobalSettings(raw json.RawMessage) (json.RawMessage, bool) { return raw, false }
+func (coreOnlyProduct) Info() ProductInfo {
+	return ProductInfo{ID: "com.example.core", Name: "Core Test Source", Short: "CORE", Bin: "core"}
+}
 
-func productGlobalSettingsLoaded(s *productGlobalSettings, legacy *productLegacyGlobalSettings) bool {
+func (coreOnlyProduct) NewSourceBackend(p *Plugin) sourceBackend { return noSourceBackend{} }
+
+func (coreOnlyProduct) ConvertStoredSources(raw *json.RawMessage) (*json.RawMessage, bool) {
+	return raw, false
+}
+
+func (coreOnlyProduct) ConvertStoredGlobalSettings(raw json.RawMessage) (json.RawMessage, bool) {
+	return raw, false
+}
+
+func (coreOnlyProduct) GlobalSettingsLoaded(data productData) (productData, bool) {
+	return data, false
+}
+
+func (coreOnlyProduct) SettingsChanged(p *Plugin) {}
+
+func (coreOnlyProduct) HandleSettingsMessage(p *Plugin, context string, payload map[string]*json.RawMessage) bool {
 	return false
 }
 
-func (p *Plugin) productSettingsChanged() {}
-
-var productSettingsKeys []string
-
-func (p *Plugin) handleProductSettingsMessage(targetContext string, payload map[string]*json.RawMessage) bool {
-	return false
-}
-
-func (p *Plugin) productSettingsStatus(context string, payload map[string]interface{}, full bool) bool {
+func (coreOnlyProduct) SettingsStatus(p *Plugin, context string, payload map[string]interface{}, full bool) bool {
 	pt, err := p.primaryPollTime()
 	return err == nil && pt != 0
 }
 
 var errResetUnsupported = errors.New("the sensor source cannot reset MIN/MAX")
 
-func (p *Plugin) sourceResetSupported() bool { return false }
+func (coreOnlyProduct) ResetSupported() bool { return false }
 
-func (p *Plugin) resetSourceMinMax(sensorUID string, readingID int32) error {
+func (coreOnlyProduct) ResetMinMax(p *Plugin, sensorUID string, readingID int32) error {
 	return errResetUnsupported
 }

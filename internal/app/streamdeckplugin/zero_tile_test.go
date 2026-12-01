@@ -331,8 +331,8 @@ func TestIdleTitleText(t *testing.T) {
 	if got := readingTitleText(&actionSettings{ReadingLabel: "Fan #1"}); got != "Fan #1" {
 		t.Fatalf("title %q", got)
 	}
-	if got := readingTitleText(&actionSettings{}); got != productShort {
-		t.Fatalf("title %q, want %q", got, productShort)
+	if got := readingTitleText(&actionSettings{}); got != productInfo.Short {
+		t.Fatalf("title %q, want %q", got, productInfo.Short)
 	}
 }
 

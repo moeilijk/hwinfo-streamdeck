@@ -67,7 +67,7 @@ var dialPageColorPalette = []struct {
 
 func decodeDialSettings(raw *json.RawMessage) (dialActionSettings, error) {
 	var s dialActionSettings
-	raw, _ = convertStoredSources(raw)
+	raw, _ = product.ConvertStoredSources(raw)
 	if raw != nil && *raw != nil {
 		if err := json.Unmarshal(*raw, &s); err != nil {
 			return s, err
@@ -1062,7 +1062,7 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 	page := &settings.Pages[index]
 	if !page.IsValid {
 		if active {
-			render.messageTitle = productShort + " Dial"
+			render.messageTitle = productInfo.Short + " Dial"
 			render.messageValue = "Page empty"
 		}
 		return render, false
@@ -1078,11 +1078,11 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		if !active {
 			return
 		}
-		render.messageTitle = productShort + " Dial"
+		render.messageTitle = productInfo.Short + " Dial"
 		if sourceID, _ := hwsensorsservice.SplitSensorUID(uid); sourceID != hwsensorsservice.LocalSourceID {
 			render.messageValue = "Source unavailable"
 		} else {
-			render.messageValue = productShort + " unavailable"
+			render.messageValue = productInfo.Short + " unavailable"
 		}
 	}
 	settingsChanged := false
@@ -1100,7 +1100,7 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		derived, ok := p.dialDerivedPageValue(pageCtx, page.Derived)
 		if !ok {
 			if active {
-				render.messageTitle = productShort + " Dial"
+				render.messageTitle = productInfo.Short + " Dial"
 				render.messageValue = "Reading missing"
 			}
 			return render, settingsChanged
@@ -1116,7 +1116,7 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		reading, _, err := p.getReading(page.SensorUID, page.ReadingID)
 		if err != nil {
 			if active {
-				render.messageTitle = productShort + " Dial"
+				render.messageTitle = productInfo.Short + " Dial"
 				render.messageValue = "Reading missing"
 			}
 			return render, settingsChanged
@@ -1266,7 +1266,7 @@ func (p *Plugin) updateDialFeedback(ctx string) {
 		return
 	}
 	if len(settings.Pages) == 0 {
-		p.showDialMessage(ctx, productShort+" Dial", "Configure pages")
+		p.showDialMessage(ctx, productInfo.Short+" Dial", "Configure pages")
 		return
 	}
 	if settings.ActiveIndex < 0 || settings.ActiveIndex >= len(settings.Pages) {
@@ -1350,7 +1350,7 @@ func (p *Plugin) handleDialWillAppear(event *streamdeck.EvWillAppear) {
 	p.mu.Unlock()
 	// Settings stored in an older format are written back converted, so
 	// the inspector reads the current format.
-	if _, converted := convertStoredSources(event.Payload.Settings); converted {
+	if _, converted := product.ConvertStoredSources(event.Payload.Settings); converted {
 		if err := p.sd.SetSettings(event.Context, &settings); err != nil {
 			log.Printf("dial willAppear SetSettings converted: %v\n", err)
 		}
