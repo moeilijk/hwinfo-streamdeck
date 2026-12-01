@@ -107,6 +107,9 @@ type actionSettings struct {
 	CriticalValueTextColor  string  `json:"criticalValueTextColor,omitempty"`
 	// Legacy alert state (kept for migration)
 	CurrentAlertState string `json:"currentAlertState,omitempty"`
+	// Derived makes a dial page show a derived value instead of the reading
+	// in SensorUID and ReadingID. Only dial pages carry it.
+	Derived *derivedSource `json:"derived,omitempty"`
 }
 
 type actionData struct {
@@ -227,6 +230,15 @@ type derivedSlotSettings struct {
 	IsValid      bool   `json:"isValid"`
 	Divisor      string `json:"divisor"`
 	GraphUnit    string `json:"graphUnit"`
+}
+
+// derivedSource is a formula over the readings of two to eight slots, without
+// the display settings of a tile: what a Derived preset holds and what a dial
+// page carries when it shows a derived value instead of a reading.
+type derivedSource struct {
+	Formula   string                 `json:"formula"`
+	SlotCount int                    `json:"slotCount"`
+	Slots     [8]derivedSlotSettings `json:"slots"`
 }
 
 type derivedActionSettings struct {

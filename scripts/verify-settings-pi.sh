@@ -58,6 +58,8 @@ if node -e "require('../DeckBridge/node_modules/jsdom')" >/dev/null 2>&1 \
   node scripts/test-dial-bulk-render.js
   echo "test: dial indicator-fullscreen render (jsdom, real CSS)"
   node scripts/test-dial-indicator-fullscreen-render.js
+  echo "test: dial derived page render (jsdom, real DOM)"
+  node scripts/test-dial-derived-render.js
   echo "test: reading options render (jsdom, real CSS)"
   node scripts/test-reading-options-render.js
 else
@@ -77,6 +79,9 @@ node scripts/test-dial-stacked-live-e2e.js
 
 echo "test: dial reverse-rotation live e2e (skips if DeckBridge not running)"
 node scripts/test-dial-reverse-live-e2e.js
+
+echo "test: dial derived page live e2e (skips if DeckBridge not running)"
+node scripts/test-dial-derived-live-e2e.js
 
 echo "test: Go targets (windows)"
 # Text-rendering tests load DejaVuSans-Bold.ttf from the package CWD; provide it

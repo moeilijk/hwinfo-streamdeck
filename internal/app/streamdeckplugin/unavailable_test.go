@@ -35,6 +35,8 @@ type sdEvent struct {
 		Title   string `json:"title"`
 		Error   *bool  `json:"error"`
 		Message string `json:"message"`
+		// What the dial inspector gets next to its settings.
+		DerivedPresets json.RawMessage `json:"derivedPresets"`
 	} `json:"payload"`
 }
 

@@ -154,6 +154,58 @@ func computeDerived(formula string, values []float64) (float64, bool) {
 	return 0, false
 }
 
+// activeDerivedSlots is the part of the slots a formula reads.
+func activeDerivedSlots(count int, slots *[8]derivedSlotSettings) []derivedSlotSettings {
+	if count < 0 {
+		count = 0
+	}
+	if count > len(slots) {
+		count = len(slots)
+	}
+	return slots[:count]
+}
+
+// derivedSlotValues reads the live value of every configured slot, in the unit
+// and with the divisor of the slot. A slot whose source is gone or stopped
+// polling gives no value: the formula must not get its last frozen one. The
+// unit and the reading type are those of the first slot that has a value.
+// divisor gives the divisor of slot i, where 0 and 1 leave the value as it is.
+// The Derived tile and a derived dial page both compute through this.
+func (p *Plugin) derivedSlotValues(slots []derivedSlotSettings, divisor func(i int, raw string) float64) (values []float64, unit string, readingType hwsensorsservice.ReadingType) {
+	for i := range slots {
+		slot := &slots[i]
+		if !slot.IsValid || slot.SensorUID == "" {
+			continue
+		}
+		if _, fresh := p.freshPollTimeForUID(slot.SensorUID); !fresh {
+			continue
+		}
+		r, _, err := p.getReading(slot.SensorUID, slot.ReadingID)
+		if err != nil {
+			continue
+		}
+		v := r.Value()
+		if slot.GraphUnit != "" {
+			v = p.normalizeForGraph(v, r.Unit(), slot.GraphUnit)
+		}
+		if slot.Divisor != "" {
+			if d := divisor(i, slot.Divisor); d != 0 && d != 1 {
+				v = v / d
+			}
+		}
+		values = append(values, v)
+		if unit == "" {
+			if slot.GraphUnit != "" {
+				unit = slot.GraphUnit
+			} else {
+				unit = r.Unit()
+			}
+			readingType = hwsensorsservice.ReadingType(r.TypeI())
+		}
+	}
+	return values, unit, readingType
+}
+
 // updateDerivedTile fetches all slot readings, computes the derived value,
 // and renders it using the same graph/threshold/format pipeline as a normal reading tile.
 func (p *Plugin) derivedLabelText(settings *derivedActionSettings) string {
@@ -217,58 +269,28 @@ func (p *Plugin) updateDerivedTile(ctx string) {
 		}
 	}
 
-	var values []float64
-	var displayUnit string
-	var readingType hwsensorsservice.ReadingType
-
-	for i := 0; i < settings.SlotCount; i++ {
-		slot := &settings.Slots[i]
-		if !slot.IsValid || slot.SensorUID == "" {
-			continue
-		}
-		// A source that vanished or stopped polling must not feed the
-		// formula its last frozen value.
-		if _, fresh := p.freshPollTimeForUID(slot.SensorUID); !fresh {
-			continue
-		}
-		r, _, err := p.getReading(slot.SensorUID, slot.ReadingID)
-		if err != nil {
-			continue
-		}
-		v := r.Value()
-		if slot.GraphUnit != "" {
-			v = p.normalizeForGraph(v, r.Unit(), slot.GraphUnit)
-		}
-		// Per-slot divisor
+	// Per-slot divisor, parsed once per slot and kept with the tile.
+	slotDivisor := func(i int, raw string) float64 {
 		p.mu.RLock()
 		st, hasSt := p.derivedStates[ctx]
 		p.mu.RUnlock()
-		if hasSt && slot.Divisor != "" {
-			cache := st.divisorCache[i]
-			if cache.raw != slot.Divisor {
-				if dv, err := strconv.ParseFloat(slot.Divisor, 64); err == nil {
-					cache = divisorCacheEntry{raw: slot.Divisor, value: dv}
-					p.mu.Lock()
-					if s2, ok := p.derivedStates[ctx]; ok {
-						s2.divisorCache[i] = cache
-					}
-					p.mu.Unlock()
+		if !hasSt {
+			return 1
+		}
+		cache := st.divisorCache[i]
+		if cache.raw != raw {
+			if dv, err := strconv.ParseFloat(raw, 64); err == nil {
+				cache = divisorCacheEntry{raw: raw, value: dv}
+				p.mu.Lock()
+				if s2, ok := p.derivedStates[ctx]; ok {
+					s2.divisorCache[i] = cache
 				}
-			}
-			if cache.value != 0 && cache.value != 1 {
-				v = v / cache.value
+				p.mu.Unlock()
 			}
 		}
-		values = append(values, v)
-		if displayUnit == "" {
-			if slot.GraphUnit != "" {
-				displayUnit = slot.GraphUnit
-			} else {
-				displayUnit = r.Unit()
-			}
-			readingType = hwsensorsservice.ReadingType(r.TypeI())
-		}
+		return cache.value
 	}
+	values, displayUnit, readingType := p.derivedSlotValues(activeDerivedSlots(settings.SlotCount, &settings.Slots), slotDivisor)
 
 	// Too few live values, or a formula that cannot be computed: the last
 	// rendered value is no longer true, so it must not stay on the key.
@@ -801,11 +823,7 @@ func (p *Plugin) handleDerivedSlotApplyFavorite(event *streamdeck.EvSendToPlugin
 }
 
 // derivedPresetPayload is the payload sent by the PI when loading a preset.
-type derivedPresetPayload struct {
-	Formula   string                 `json:"formula"`
-	SlotCount int                    `json:"slotCount"`
-	Slots     [8]derivedSlotSettings `json:"slots"`
-}
+type derivedPresetPayload = derivedSource
 
 // handleDerivedAllSlotsSensor sets every active slot to the given sensor UID
 // and sends the readings list for each slot back to the PI.

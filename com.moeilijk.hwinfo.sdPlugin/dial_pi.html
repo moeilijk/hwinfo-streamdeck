@@ -76,7 +76,7 @@
   <div id="ui" class="sdpi-wrapper localbody hiddenx">
     <div class="sdpi-heading" id="sourceHeading" style="display:none;">Source</div>
 
-    <!-- Build: 3c5e9b5 + V5-prep.43 (plugin commit 3c5e9b5 plus local V5 prep fixes).
+    <!-- Build: 3c5e9b5 + V5-prep.44 (plugin commit 3c5e9b5 plus local V5 prep fixes).
          Kept as a comment for traceability without taking up PI space; bump it
          together with the ?v= cache-busters at the bottom of this file. -->
 
@@ -168,6 +168,28 @@
       <div class="sdpi-item wide-list-row">
         <div class="sdpi-item-label">Preview</div>
         <select class="sdpi-item-value select" id="bulkPreviewList" size="6" multiple></select>
+      </div>
+    </details>
+
+    <details>
+      <summary>Derived</summary>
+
+      <div class="sdpi-item">
+        <div class="sdpi-item-label">
+          Preset
+          <span
+            class="field-help"
+            title="Adds a page that shows a formula over several readings. The list holds the presets saved in the Property Inspector of a Derived Metric tile."
+          >(i)</span>
+        </div>
+        <select class="sdpi-item-value select" id="derivedPresetSelect" disabled></select>
+      </div>
+
+      <div class="sdpi-item">
+        <div class="sdpi-item-label empty-label">Action</div>
+        <div class="sdpi-item-value dial-actions">
+          <button id="addDerivedPageBtn" type="button" disabled>Add</button>
+        </div>
       </div>
     </details>
 
@@ -594,9 +616,9 @@
     </template>
   </div>
 
-  <script src="product.js?v=V5-prep.43"></script>
-  <script src="pi_utils.js?v=V5-prep.43"></script>
-  <script src="dial_pi.js?v=V5-prep.43"></script>
+  <script src="product.js?v=V5-prep.44"></script>
+  <script src="pi_utils.js?v=V5-prep.44"></script>
+  <script src="dial_pi.js?v=V5-prep.44"></script>
 </body>
 
 </html>

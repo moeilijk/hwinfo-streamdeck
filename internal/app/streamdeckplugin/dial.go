@@ -10,6 +10,7 @@ import (
 	imagedraw "image/draw"
 	"image/png"
 	"log"
+	"strconv"
 	"strings"
 	"time"
 
@@ -160,7 +161,58 @@ func newDialGraph(s *actionSettings) *graph.Graph {
 // dialPageSameReading reports whether two pages plot the same data series, so a
 // graph (and its history) can be reused across a settings save.
 func dialPageSameReading(a, b *actionSettings) bool {
+	if a.Derived != nil || b.Derived != nil {
+		return a.Derived != nil && b.Derived != nil && *a.Derived == *b.Derived
+	}
 	return a.SensorUID == b.SensorUID && a.ReadingID == b.ReadingID
+}
+
+// dialPageSensorUIDs are the sensors a page reads: its own, or those of the
+// slots of a derived page.
+func dialPageSensorUIDs(page *actionSettings) []string {
+	if page.Derived == nil {
+		return []string{page.SensorUID}
+	}
+	var uids []string
+	for _, slot := range activeDerivedSlots(page.Derived.SlotCount, &page.Derived.Slots) {
+		if slot.IsValid && slot.SensorUID != "" {
+			uids = append(uids, slot.SensorUID)
+		}
+	}
+	return uids
+}
+
+// dialPageValue is what a page shows: a reading, or the outcome of a formula.
+type dialPageValue struct {
+	value       float64
+	unit        string
+	readingType hwsensorsservice.ReadingType
+	label       string
+}
+
+// dialDerivedPageValue computes a derived page through the code of the
+// Derived tile. ok is false when fewer than two slots have a live value or
+// the formula has no outcome.
+func (p *Plugin) dialDerivedPageValue(pageCtx string, d *derivedSource) (dialPageValue, bool) {
+	divisor := func(i int, raw string) float64 {
+		v, err := p.getCachedDivisor(pageCtx+"/slot/"+strconv.Itoa(i), raw)
+		if err != nil {
+			return 1
+		}
+		return v
+	}
+	values, unit, readingType := p.derivedSlotValues(activeDerivedSlots(d.SlotCount, &d.Slots), divisor)
+	if len(values) < 2 {
+		return dialPageValue{}, false
+	}
+	value, ok := computeDerived(d.Formula, values)
+	if !ok {
+		return dialPageValue{}, false
+	}
+	if d.Formula == "pct" {
+		unit = "%"
+	}
+	return dialPageValue{value: value, unit: unit, readingType: readingType, label: d.Formula}, true
 }
 
 // buildDialGraphs builds the graph slice for new settings, reusing each existing
@@ -1020,35 +1072,61 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 	g := state.graphs[index]
 	// A poll time that stopped advancing is as gone as a missing one: the
 	// page must not keep rendering the last values (lhm-streamdeck #101,
-	// hwinfo-streamdeck #141).
-	_, fresh := p.freshPollTimeForUID(page.SensorUID)
-	if !fresh {
-		if active {
-			render.messageTitle = productShort + " Dial"
-			if sourceID, _ := hwsensorsservice.SplitSensorUID(page.SensorUID); sourceID != hwsensorsservice.LocalSourceID {
-				render.messageValue = "Source unavailable"
-			} else {
-				render.messageValue = productShort + " unavailable"
-			}
+	// hwinfo-streamdeck #141). A derived page is gone when none of the
+	// sources of its slots answers, as the Derived tile is.
+	unavailable := func(uid string) {
+		if !active {
+			return
 		}
-		return render, false
+		render.messageTitle = productShort + " Dial"
+		if sourceID, _ := hwsensorsservice.SplitSensorUID(uid); sourceID != hwsensorsservice.LocalSourceID {
+			render.messageValue = "Source unavailable"
+		} else {
+			render.messageValue = productShort + " unavailable"
+		}
 	}
-
 	settingsChanged := false
-	// No recovery-by-label (see updateTiles): unknown ids surface as the
-	// explicit "Reading missing" state and the user re-selects.
-	r, _, err := p.getReading(page.SensorUID, page.ReadingID)
-	if err != nil {
-		if active {
-			render.messageTitle = productShort + " Dial"
-			render.messageValue = "Reading missing"
+	var r dialPageValue
+	if page.Derived != nil {
+		uids := dialPageSensorUIDs(page)
+		if !p.tileSourcesForUIDs(uids).available {
+			first := ""
+			if len(uids) > 0 {
+				first = uids[0]
+			}
+			unavailable(first)
+			return render, false
 		}
-		return render, settingsChanged
+		derived, ok := p.dialDerivedPageValue(pageCtx, page.Derived)
+		if !ok {
+			if active {
+				render.messageTitle = productShort + " Dial"
+				render.messageValue = "Reading missing"
+			}
+			return render, settingsChanged
+		}
+		r = derived
+	} else {
+		if _, fresh := p.freshPollTimeForUID(page.SensorUID); !fresh {
+			unavailable(page.SensorUID)
+			return render, false
+		}
+		// No recovery-by-label (see updateTiles): unknown ids surface as the
+		// explicit "Reading missing" state and the user re-selects.
+		reading, _, err := p.getReading(page.SensorUID, page.ReadingID)
+		if err != nil {
+			if active {
+				render.messageTitle = productShort + " Dial"
+				render.messageValue = "Reading missing"
+			}
+			return render, settingsChanged
+		}
+		r = dialPageValue{value: reading.Value(), unit: reading.Unit(), readingType: hwsensorsservice.ReadingType(reading.TypeI()), label: reading.Label()}
 	}
 
 	title := page.Title
 	if title == "" {
-		title = r.Label()
+		title = r.label
 	}
 	if page.ShowTitleInGraph == nil || *page.ShowTitleInGraph {
 		_ = g.SetLabelText(0, title)
@@ -1056,7 +1134,7 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		_ = g.SetLabelText(0, "")
 	}
 
-	v := r.Value()
+	v := r.value
 	divisor, err := p.getCachedDivisor(pageCtx, page.Divisor)
 	if err != nil {
 		log.Printf("dial divisor: %v", err)
@@ -1066,18 +1144,18 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		v /= divisor
 	}
 
-	graphValue := r.Value()
-	if page.GraphUnit != "" && strings.Contains(r.Unit(), "/s") {
-		graphValue = p.normalizeForGraph(r.Value(), r.Unit(), page.GraphUnit)
+	graphValue := r.value
+	if page.GraphUnit != "" && strings.Contains(r.unit, "/s") {
+		graphValue = p.normalizeForGraph(r.value, r.unit, page.GraphUnit)
 	}
 	if divisor != 1 {
 		graphValue /= divisor
 	}
 
 	displayValue := v
-	displayUnit := r.Unit()
-	if page.GraphUnit != "" && strings.Contains(r.Unit(), "/s") {
-		displayValue = p.normalizeForGraph(v, r.Unit(), page.GraphUnit)
+	displayUnit := r.unit
+	if page.GraphUnit != "" && strings.Contains(r.unit, "/s") {
+		displayValue = p.normalizeForGraph(v, r.unit, page.GraphUnit)
 		displayUnit = page.GraphUnit + "/s"
 	}
 
@@ -1099,9 +1177,9 @@ func (p *Plugin) updateDialPage(ctx string, settings *dialActionSettings, state 
 		}
 	}
 
-	valueTextNoUnit, displayText := p.formatDisplayValue(displayValue, displayUnit, page.Format, hwsensorsservice.ReadingType(r.TypeI()))
+	valueTextNoUnit, displayText := p.formatDisplayValue(displayValue, displayUnit, page.Format, r.readingType)
 
-	thresholds := p.resolveThresholdsForEval(page.Thresholds, page.SuppressedGlobalIDs, hwsensorsservice.ReadingType(r.TypeI()))
+	thresholds := p.resolveThresholdsForEval(page.Thresholds, page.SuppressedGlobalIDs, r.readingType)
 	activeThreshold := p.evaluateThresholds(pageCtx, v, thresholds, now)
 	newThresholdID := ""
 	alertText := ""
@@ -1299,14 +1377,20 @@ func (p *Plugin) handleDialPropertyInspectorConnected(event *streamdeck.EvSendTo
 	}
 	globals := make([]Threshold, len(p.globalSettings.GlobalThresholds))
 	copy(globals, p.globalSettings.GlobalThresholds)
+	// The presets of the Derived inspector, for the pages a dial can make of
+	// them. An empty list when none is saved.
+	presets := json.RawMessage("[]")
+	if len(p.globalSettings.DerivedPresets) > 0 {
+		presets = append(json.RawMessage(nil), p.globalSettings.DerivedPresets...)
+	}
 	p.mu.RUnlock()
 
 	sensors, err := p.sensors()
 	if err != nil {
 		log.Printf("dial PI sensors: %v", err)
 		uids := make([]string, 0, len(settingsCopy.Pages))
-		for _, page := range settingsCopy.Pages {
-			uids = append(uids, page.SensorUID)
+		for i := range settingsCopy.Pages {
+			uids = append(uids, dialPageSensorUIDs(&settingsCopy.Pages[i])...)
 		}
 		go p.restartSourcesOf(uids...)
 		_ = p.sd.SendToPropertyInspector(event.Action, event.Context, evStatus{Error: true, Message: sourceUnavailableMessage})
@@ -1320,6 +1404,7 @@ func (p *Plugin) handleDialPropertyInspectorConnected(event *streamdeck.EvSendTo
 	_ = p.sd.SendToPropertyInspector(event.Action, event.Context, map[string]interface{}{
 		"dialSettings":     settingsCopy,
 		"globalThresholds": globals,
+		"derivedPresets":   presets,
 	})
 }
 

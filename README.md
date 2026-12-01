@@ -43,6 +43,8 @@ The Dial Carousel action turns one dial into a scrollable list of readings:
 
 Pages can be added one at a time, or in bulk: **Bulk Add** creates many pages from one rule (all readings on a sensor, a numbered set such as all CPU cores, or the same reading across matching sensors), with a live preview and a name template. Each page has the full set of reading-tile settings, including its own thresholds. A threshold can be marked **Bring to front**: when it triggers, its page automatically becomes the active one. The page indicator (dots or a count) and the separator drawn between adjacent dials are configurable.
 
+**Derived** adds a page that shows a formula over several readings instead of one reading. The list holds the presets saved in the Property Inspector of a **Derived Metric** tile. The page gets its own copy of the preset under the name of the preset, so changing or deleting the preset later leaves the page as it is. Scale, display, smoothing and thresholds work as on any other page. To change the formula or its readings, change the preset on a Derived Metric tile and add the page again.
+
 ### Clock tile
 
 The **Clock** action shows the local time of the computer with the weekday above it and the date below it. It needs no sensor source and keeps running while HWiNFO is stopped. Its Property Inspector has three settings:

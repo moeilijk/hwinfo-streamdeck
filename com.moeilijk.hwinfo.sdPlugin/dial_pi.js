@@ -8,6 +8,8 @@ var websocket = null,
 
 var globalThresholds = [];
 var bulkPreviewCandidates = [];
+// The presets saved in the Derived inspector, as the plugin sends them.
+var derivedPresets = [];
 
 // Reject the prototype-pollution keys before any dynamic property write whose key
 // can originate from settings/catalog data, so a malicious sensor/reading name
@@ -74,6 +76,10 @@ function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, 
       globalThresholds = payload.globalThresholds;
       renderActiveGlobals();
     }
+    if (Array.isArray(payload.derivedPresets)) {
+      derivedPresets = payload.derivedPresets;
+      renderDerivedPresets();
+    }
     if (payload.dialSettings) {
       currentSettings = normalizeSettings(payload.dialSettings);
       renderPages();
@@ -138,6 +144,7 @@ function saveSettings() {
 }
 
 function pageTitle(page) {
+  if (page.derived) return page.title || page.derived.formula || "Derived";
   return page.title || page.readingLabel || page.sensorUid || "Reading";
 }
 
@@ -237,16 +244,37 @@ function selectedSourceFilter() {
 
 // "Tile source" on a dial moves the sensor of every page; the inspector
 // stores the pages itself.
+// The slots a derived page computes from.
+function derivedPageSlots(page) {
+  if (!page || !page.derived || !Array.isArray(page.derived.slots)) return [];
+  return page.derived.slots.slice(0, page.derived.slotCount || 0);
+}
+
 function dialPageUids() {
-  return (currentSettings.pages || []).map(function (page) { return page.sensorUid; });
+  var uids = [];
+  (currentSettings.pages || []).forEach(function (page) {
+    if (!page.derived) { uids.push(page.sensorUid); return; }
+    derivedPageSlots(page).forEach(function (slot) {
+      if (slot && slot.sensorUid) uids.push(slot.sensorUid);
+    });
+  });
+  return uids;
+}
+
+// uidOnSource gives a sensor UID on another source.
+function uidOnSource(uid, sourceID) {
+  if (!uid) return "";
+  var i = uid.indexOf("::");
+  var sensorID = i >= 0 ? uid.slice(i + 2) : uid;
+  return sourceID ? sourceID + "::" + sensorID : sensorID;
 }
 
 function chooseTileSource(sourceID) {
   currentSettings.pages.forEach(function (page) {
-    if (!page.sensorUid) return;
-    var i = page.sensorUid.indexOf("::");
-    var sensorID = i >= 0 ? page.sensorUid.slice(i + 2) : page.sensorUid;
-    page.sensorUid = sourceID ? sourceID + "::" + sensorID : sensorID;
+    if (page.sensorUid) page.sensorUid = uidOnSource(page.sensorUid, sourceID);
+    derivedPageSlots(page).forEach(function (slot) {
+      if (slot && slot.sensorUid) slot.sensorUid = uidOnSource(slot.sensorUid, sourceID);
+    });
   });
   saveSettings();
   renderSourceFilter();
@@ -818,7 +846,21 @@ function createThresholdElement(threshold, index, total) {
 
 function readingForPage(page) {
   if (!page) return null;
-  return (currentCatalog.readings || []).find(function (reading) {
+  var readings = currentCatalog.readings || [];
+  if (page.derived) {
+    // A derived page has the reading type of its first slot with a reading,
+    // as the plugin takes it.
+    var found = null;
+    derivedPageSlots(page).some(function (slot) {
+      if (!slot || !slot.isValid || !slot.sensorUid) return false;
+      found = readings.find(function (reading) {
+        return reading.sensorUid === slot.sensorUid && String(reading.id) === String(slot.readingId);
+      }) || null;
+      return found !== null;
+    });
+    return found;
+  }
+  return readings.find(function (reading) {
     return reading.sensorUid === page.sensorUid && String(reading.id) === String(page.readingId);
   }) || null;
 }
@@ -978,6 +1020,74 @@ function bindAddPageControl() {
   if (!addBtn || addBtn.dataset.bound) return;
   addBtn.dataset.bound = "1";
   addBtn.addEventListener("click", addSelectedPage);
+}
+
+// --- derived pages ---
+
+// The Derived block lists the presets saved in the Derived inspector. A page
+// gets a copy of the preset, so a preset that is changed or removed later
+// leaves the page as it is.
+function renderDerivedPresets() {
+  var el = document.getElementById("derivedPresetSelect");
+  var btn = document.getElementById("addDerivedPageBtn");
+  if (!el) return;
+  var chosen = el.value;
+  while (el.options.length) el.remove(0);
+  derivedPresets.forEach(function (preset) {
+    if (!preset || !preset.name) return;
+    var opt = document.createElement("option");
+    opt.value = preset.name;
+    opt.text = preset.name;
+    if (preset.name === chosen) opt.selected = true;
+    el.add(opt);
+  });
+  el.disabled = el.options.length === 0;
+  if (btn) btn.disabled = el.options.length === 0;
+}
+
+// pageFromPreset makes a derived page. Presets carry no source: the slots get
+// the source in the Source filter, or the only source there is.
+function pageFromPreset(preset, index) {
+  var source = selectedSourceFilter();
+  if (source === null) source = "";
+  var slots = [];
+  for (var i = 0; i < 8; i++) {
+    var slot = (preset.slots && preset.slots[i]) || {};
+    slots.push({
+      sensorUid: uidOnSource(slot.sensorUid || "", source),
+      readingId: String(slot.readingId || 0),
+      readingLabel: slot.readingLabel || "",
+      isValid: !!slot.isValid,
+      divisor: slot.divisor || "",
+      graphUnit: slot.graphUnit || ""
+    });
+  }
+  var page = pageFromReading("", { id: 0, label: "" }, index, preset.name);
+  page.derived = {
+    formula: preset.formula || "sum",
+    slotCount: Math.min(8, Math.max(2, Number(preset.slotCount) || 2)),
+    slots: slots
+  };
+  return page;
+}
+
+function addDerivedPage(event) {
+  if (event && typeof event.preventDefault === "function") event.preventDefault();
+  if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+  var el = document.getElementById("derivedPresetSelect");
+  if (!el || !el.value) return;
+  var preset = derivedPresets.find(function (candidate) { return candidate && candidate.name === el.value; });
+  if (!preset) return;
+  currentSettings.pages.push(pageFromPreset(preset, currentSettings.pages.length));
+  currentSettings.activeIndex = currentSettings.pages.length - 1;
+  saveSettings();
+}
+
+function bindDerivedControls() {
+  var btn = document.getElementById("addDerivedPageBtn");
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = "1";
+  btn.addEventListener("click", addDerivedPage);
 }
 
 function sensorByUid(uid) {
@@ -1305,4 +1415,6 @@ document.addEventListener("DOMContentLoaded", function () {
   bindThresholdControls();
   bindSelectedPageSelection();
   bindBulkControls();
+  bindDerivedControls();
+  renderDerivedPresets();
 });
