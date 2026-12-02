@@ -68,7 +68,9 @@ async function bootLivePi(slot) {
   win.eval(dialPi);
   win.document.dispatchEvent(new win.Event("DOMContentLoaded"));
   const actionInfo = { action: slot.actionId, context: slot.context, device: slot.deviceId || "deckbridge-plus-0", payload: { settings: {} } };
-  win.connectElgatoStreamDeckSocket("34075", slot.context, "registerPropertyInspector", "{}", JSON.stringify(actionInfo));
+  // Stream Deck hands every opening of an inspector a uuid of its own.
+  const { uuid } = await (await fetch(`${BASE}/api/inspectors?context=${slot.context}`, { method: "POST" })).json();
+  win.connectElgatoStreamDeckSocket("34075", uuid, "registerPropertyInspector", "{}", JSON.stringify(actionInfo));
   for (let i = 0; i < 50; i++) {
     if (((win.currentCatalog || {}).readings || []).length > 0 && win.presetsFromPlugin) return win;
     await sleep(100);

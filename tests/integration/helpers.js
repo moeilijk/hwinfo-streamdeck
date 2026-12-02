@@ -50,28 +50,45 @@ async function waitForDeckBridge(timeoutMs = 15000) {
 // The plugin answers that message, and no other, with the state of the tile.
 // The Settings inspector announces itself with settingsConnected, the others
 // with propertyInspectorConnected.
-// DeckBridge keeps one inspector per tile and drops that entry when a socket
-// for the tile closes. When the close of the previous inspector lands after
-// this one registered, this one is no longer known and the plugin's answer has
-// nowhere to go. An inspector that hears nothing therefore registers and
-// announces itself again.
-const REANNOUNCE_MS = 1500;
+// inspectorUUID opens an inspector for a tile and returns its uuid. Stream
+// Deck hands every opening of an inspector a uuid of its own, which is not
+// the context of the tile, and DeckBridge does the same: only a uuid from
+// here can register, and the inspector names itself by it in every message.
+function inspectorUUID(context) {
+  const ports = readDeckBridgePorts();
+  if (!ports) return Promise.reject(new Error('DeckBridge ports unknown'));
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: ports.piPort, method: 'POST',
+      path: '/api/inspectors?context=' + encodeURIComponent(context) }, res => {
+      let out = '';
+      res.on('data', c => out += c);
+      res.on('end', () => {
+        try {
+          const uuid = JSON.parse(out).uuid;
+          if (!uuid) throw new Error(out);
+          resolve(uuid);
+        } catch (e) { reject(new Error('no inspector uuid from DeckBridge: ' + e.message)); }
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
 
-function registerInspector(ws, context, action) {
-  const announce = () => {
-    ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: context }));
-    const payload = action === PRODUCT.action('settings')
-      ? { settingsConnected: true }
-      : { property_inspector: 'propertyInspectorConnected' };
-    ws.send(JSON.stringify({ event: 'sendToPlugin', action, context, payload }));
-  };
-  announce();
-  const again = setInterval(() => {
-    if (ws.readyState === WebSocket.OPEN) announce();
-  }, REANNOUNCE_MS);
-  const stop = () => clearInterval(again);
-  ws.once('message', stop);
-  ws.once('close', stop);
+// registerInspector does what a real Property Inspector does when its socket
+// opens: it registers with Stream Deck and then tells the plugin it is there.
+// The plugin answers that message, and no other, with the state of the tile.
+// The Settings inspector announces itself with settingsConnected, the others
+// with propertyInspectorConnected. The uuid is kept on the socket, for
+// sendToPlugin.
+async function registerInspector(ws, context, action) {
+  ws.inspector = await inspectorUUID(context);
+  if (ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: ws.inspector }));
+  const payload = action === PRODUCT.action('settings')
+    ? { settingsConnected: true }
+    : { property_inspector: 'propertyInspectorConnected' };
+  ws.send(JSON.stringify({ event: 'sendToPlugin', action, context: ws.inspector, payload }));
 }
 
 // connectPI opens a PI WebSocket connection and resolves on the first meaningful payload.
@@ -83,7 +100,7 @@ function connectPI(wsPort, context, action) {
     const ws = new WebSocket(`ws://localhost:${wsPort}`);
     const timer = setTimeout(() => reject(new Error(`timeout connecting PI context=${context}`)), 10000);
     ws.on('error', e => { clearTimeout(timer); reject(e); });
-    ws.on('open', () => registerInspector(ws, context, action));
+    ws.on('open', () => registerInspector(ws, context, action).catch(reject));
     // Every PI payload is also buffered on ws.piPayloads, so a test can pick up
     // a message that arrived before it had a chance to attach its own listener
     // (the first catalog can land in the same tick as the connect response).
@@ -120,8 +137,10 @@ function waitForMessage(ws, predicate, timeoutMs = 8000) {
 }
 
 // Send a sendToPlugin event from "PI" side
+// An inspector names itself by its own uuid; the plugin gets the context of
+// the tile from Stream Deck.
 function sendToPlugin(ws, context, action, payloadObj) {
-  ws.send(JSON.stringify({ event: 'sendToPlugin', context, action, payload: payloadObj }));
+  ws.send(JSON.stringify({ event: 'sendToPlugin', context: ws.inspector || context, action, payload: payloadObj }));
 }
 
 // Send sdpi_collection event (standard sdpi input event)
@@ -211,7 +230,7 @@ async function getDerivedTileSettings(wsPort, context) {
     const ws = new WebSocket(`ws://localhost:${wsPort}`);
     const timer = setTimeout(() => { ws.close(); reject(new Error('getDerivedTileSettings timeout')); }, 10000);
     ws.on('error', e => { clearTimeout(timer); reject(e); });
-    ws.on('open', () => registerInspector(ws, context, PRODUCT.action('derived')));
+    ws.on('open', () => registerInspector(ws, context, PRODUCT.action('derived')).catch(reject));
     ws.on('message', raw => {
       const msg = JSON.parse(raw);
       if (msg.event !== 'sendToPropertyInspector') return;
@@ -253,7 +272,7 @@ async function getTileSettings(wsPort, context, action) {
     const ws = new WebSocket(`ws://localhost:${wsPort}`);
     const timer = setTimeout(() => { ws.close(); reject(new Error('getTileSettings timeout')); }, 10000);
     ws.on('error', e => { clearTimeout(timer); reject(e); });
-    ws.on('open', () => registerInspector(ws, context, action));
+    ws.on('open', () => registerInspector(ws, context, action).catch(reject));
     ws.on('message', raw => {
       const msg = JSON.parse(raw);
       if (msg.event !== 'sendToPropertyInspector') return;
@@ -271,7 +290,7 @@ async function getTileSettings(wsPort, context, action) {
 
 module.exports = {
   pass, fail, fatal, summary, sleep,
-  waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
+  waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi, inspectorUUID,
   httpPost, createSlot, deleteSlot,
   readProfile, getSlotSettings, getTileSettings, getCompositeTileSettings, getDerivedTileSettings,
   readGlobalSettings,

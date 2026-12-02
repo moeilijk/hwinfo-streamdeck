@@ -58,14 +58,19 @@ async function ensureSlot(piPort, keyIndex) {
 function catalogPages(wsPort, context) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${wsPort}`);
+    let uuid = ""; // the inspector names itself by this in every message
     const timer = setTimeout(() => {
       ws.close();
       reject(new Error("no sensor catalog from the plugin (is a sensor source running?)"));
     }, 15000);
     ws.on("error", reject);
-    ws.on("open", () => {
-      ws.send(JSON.stringify({ event: "registerPropertyInspector", uuid: context }));
-      ws.send(JSON.stringify({ event: "sendToPlugin", context, action: ACTION, payload: { requestDialCatalog: true } }));
+    ws.on("open", async () => {
+      try {
+        // An inspector registers and names itself by the uuid of its opening.
+        uuid = await H.inspectorUUID(context);
+        ws.send(JSON.stringify({ event: "registerPropertyInspector", uuid }));
+        ws.send(JSON.stringify({ event: "sendToPlugin", context: uuid, action: ACTION, payload: { requestDialCatalog: true } }));
+      } catch (e) { reject(e); }
     });
     ws.on("message", (raw) => {
       const pl = JSON.parse(raw).payload || {};
@@ -85,7 +90,7 @@ function catalogPages(wsPort, context) {
         graphUnit: "",
         isValid: true,
       }));
-      ws.send(JSON.stringify({ event: "sendToPlugin", context, action: ACTION, payload: { dialSetSettings: { pages, activeIndex: 0 } } }));
+      ws.send(JSON.stringify({ event: "sendToPlugin", context: uuid, action: ACTION, payload: { dialSetSettings: { pages, activeIndex: 0 } } }));
       setTimeout(() => {
         ws.close();
         resolve();

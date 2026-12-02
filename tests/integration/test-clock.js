@@ -10,6 +10,7 @@ const WebSocket = require('ws');
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, createSlot, deleteSlot, getSlotSettings,
+  inspectorUUID,
 } = require('./helpers');
 const { mockSource } = require('./product');
 const sharp = require(path.resolve(__dirname, '../../../DeckBridge/node_modules/sharp'));
@@ -65,15 +66,18 @@ function openInspector(wsPort, context) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${wsPort}`);
     ws.on('error', reject);
-    ws.on('open', () => {
-      ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: context }));
-      resolve(ws);
+    ws.on('open', async () => {
+      try {
+        ws.inspector = await inspectorUUID(context);
+        ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: ws.inspector }));
+        resolve(ws);
+      } catch (e) { reject(e); }
     });
   });
 }
 
 async function store(ws, context, settings) {
-  ws.send(JSON.stringify({ event: 'setSettings', context, payload: settings }));
+  ws.send(JSON.stringify({ event: 'setSettings', context: ws.inspector, payload: settings }));
   // The plugin draws on its next 50 ms tick.
   await sleep(600);
 }
