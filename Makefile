@@ -61,6 +61,7 @@ verify: core-assets
 	bash scripts/test-av-check-files.sh
 	node scripts/test-av-online-check.js
 	bash scripts/test-deckbridge-lock.sh
+	bash scripts/test-retry-on-vsock.sh
 	bash scripts/test-defender-vm-lock.sh
 	python3 scripts/test-defender-vm-summary.py
 	bash scripts/test-fix-settings-title-alignment.sh

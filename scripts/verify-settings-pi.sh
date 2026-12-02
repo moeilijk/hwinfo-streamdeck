@@ -93,7 +93,9 @@ echo "test: Go targets (windows)"
 # registers it.
 if [ -f /proc/sys/fs/binfmt_misc/WSLInterop ] || [ -f /proc/sys/fs/binfmt_misc/WSLInterop-late ]; then
   echo "  (windows via WSL interop)"
-  GOOS=windows GOARCH=amd64 GOCACHE=/tmp/go-build go test \
+  # WSL sometimes fails to open the socket to a new Windows process; such a
+  # run is done once more (scripts/retry-on-vsock.sh).
+  GOOS=windows GOARCH=amd64 GOCACHE=/tmp/go-build bash scripts/retry-on-vsock.sh go test \
     "./cmd/${PRODUCT_BIN}_streamdeck_plugin" \
     ./internal/app/product \
     ./cmd/mock-bridge
