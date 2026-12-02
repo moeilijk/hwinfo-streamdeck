@@ -143,6 +143,8 @@ assets/
 /scripts/product-texts-baseline.js
 /scripts/product-texts-lib.js
 /scripts/product_env.py
+/scripts/retry-on-vsock.sh
+/scripts/scan-release.sh
 /scripts/stop-deckbridge.sh
 /scripts/test-add-delete-render.js
 /scripts/test-av-check-files.sh
@@ -166,9 +168,11 @@ assets/
 /scripts/test-product-texts-pi.js
 /scripts/test-reading-options-render.js
 /scripts/test-reading-pi.js
+/scripts/test-retry-on-vsock.sh
 /scripts/test-settings-e2e.ps1
 /scripts/test-settings-pi.js
 /scripts/test-source-filter-pi.js
+/scripts/verify-settings-pi.sh
 /scripts/virustotal-file.js
 /scripts/with-deckbridge.sh
 /tests/integration/helpers.js
@@ -182,4 +186,5 @@ assets/
 /tests/integration/test-per-tile-thresholds.js
 /tests/integration/test-reading-options.js
 /tests/integration/test-settings-tile.js
+/tests/integration/test-source-gone.js
 # <<< streamdeck-core

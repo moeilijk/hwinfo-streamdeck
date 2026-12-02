@@ -5,19 +5,30 @@
 // updating throughout. Also: the catalog carries the readings of one source,
 // and "Tile source" moves a tile to another source.
 //
-// Key indices 9-10.
+// Composite and Derived tiles (issue #141): availability follows the sources
+// of the tile's own slots, and an open Property Inspector is told when HWiNFO
+// itself is gone while the remote source polls. The part of the source-gone
+// tests that both plugins share is in test-source-gone.js.
+//
+// Key indices 9-10 and 17-19.
 
 const {
   pass, fail, summary, sleep,
   waitForDeckBridge, connectPI, waitForMessage, sendToPlugin, sdpi,
   createSlot, deleteSlot, getSlotSettings,
 } = require('./helpers');
-const { mockSet, mockReset, mockRemoteSource } = require('./product');
+const { mockSet, mockReset, mockSource, mockRemoteSource } = require('./product');
 const PRODUCT = require("../../scripts/product-env");
 
 const READING_ACTION = PRODUCT.action("reading");
 const KEY_REMOTE = 9;
 const KEY_LOCAL = 10;
+const COMPOSITE_ACTION = PRODUCT.action("composite");
+const DERIVED_ACTION   = PRODUCT.action("derived");
+const KEY_COMPOSITE_REMOTE = 17;  // every slot on the remote source
+const KEY_DERIVED_MIXED    = 18;  // one local slot, one remote slot
+const KEY_COMPOSITE_LOCAL  = 19;  // every slot on the local source
+const REMOTE_SENSOR = 'remote0::/remotecpu/0';
 const STATE_BASE = process.env.DECKBRIDGE_URL || 'http://127.0.0.1:34075';
 
 async function tileImage(context) {
@@ -39,6 +50,36 @@ async function waitForImageChange(context, from, timeoutMs = 12000) {
     if (img && img !== from) return img;
   }
   return img;
+}
+
+// Poll until the tile image equals (want=true) or differs from (want=false)
+// `ref`; the poll interval may have been raised by earlier tests.
+async function waitForImage(context, ref, want, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  let img = '';
+  while (Date.now() < deadline) {
+    await sleep(500);
+    img = await tileImage(context);
+    if (img && (img === ref) === want) return img;
+  }
+  return img;
+}
+
+async function configureSlot(wsPort, ctx, action, selectPrefix, slotIdx, sensorUID, readingLabel) {
+  const { ws } = await connectPI(wsPort, ctx, action);
+  const readingsP = waitForMessage(ws, msg => {
+    if (msg.event !== 'sendToPropertyInspector') return undefined;
+    const pl = msg.payload || {};
+    if (!pl.readings || !Array.isArray(pl.readings)) return undefined;
+    if (pl.slotIndex === slotIdx) return pl.readings;
+  });
+  sdpi(ws, ctx, action, `${selectPrefix}sensorSelect`, sensorUID);
+  const readings = await readingsP;
+  const r = readings.find(x => x.label === readingLabel);
+  if (!r) { ws.close(); throw new Error(`reading "${readingLabel}" not found on ${sensorUID}`); }
+  sdpi(ws, ctx, action, `${selectPrefix}readingSelect`, String(r.id));
+  await sleep(800);
+  ws.close();
 }
 
 async function configureTile(wsPort, ctx, sensorUid, readingLabel) {
@@ -67,7 +108,8 @@ async function run() {
   const { wsPort, piPort } = await waitForDeckBridge(20000);
   console.log(`DeckBridge: wsPort=${wsPort} piPort=${piPort}`);
 
-  for (const k of [KEY_REMOTE, KEY_LOCAL]) await deleteSlot(piPort, k);
+  const ALL_KEYS = [KEY_REMOTE, KEY_LOCAL, KEY_COMPOSITE_REMOTE, KEY_DERIVED_MIXED, KEY_COMPOSITE_LOCAL];
+  for (const k of ALL_KEYS) await deleteSlot(piPort, k);
   await sleep(300);
   const ctxRemote = await createSlot(piPort, KEY_REMOTE, READING_ACTION);
   const ctxLocal = await createSlot(piPort, KEY_LOCAL, READING_ACTION);
@@ -200,9 +242,97 @@ async function run() {
     ws.close();
   }
 
+  // ── Composite and Derived tiles follow the sources of their own slots (#141) ──
+  // The placeholder is the image of the Reading tile without its source (test 4).
+  const placeholder = imgDown;
+  const ctxCompositeRemote = await createSlot(piPort, KEY_COMPOSITE_REMOTE, COMPOSITE_ACTION);
+  const ctxDerivedMixed    = await createSlot(piPort, KEY_DERIVED_MIXED,    DERIVED_ACTION);
+  const ctxCompositeLocal  = await createSlot(piPort, KEY_COMPOSITE_LOCAL,  COMPOSITE_ACTION);
+  await sleep(1500);
+  await configureSlot(wsPort, ctxCompositeRemote, COMPOSITE_ACTION, 'slot0_', 0, REMOTE_SENSOR, 'CPU Package');
+  await configureSlot(wsPort, ctxCompositeLocal, COMPOSITE_ACTION, 'slot0_', 0, '/mockcpu/0', 'CPU Package');
+  {
+    const { ws } = await connectPI(wsPort, ctxDerivedMixed, DERIVED_ACTION);
+    sdpi(ws, ctxDerivedMixed, DERIVED_ACTION, 'derived_slotCount', '2');
+    await sleep(300);
+    sdpi(ws, ctxDerivedMixed, DERIVED_ACTION, 'derived_formula', 'average');
+    await sleep(600);
+    ws.close();
+  }
+  await configureSlot(wsPort, ctxDerivedMixed, DERIVED_ACTION, 'slot0_', 0, '/mockcpu/0', 'CPU Package');
+  await configureSlot(wsPort, ctxDerivedMixed, DERIVED_ACTION, 'slot1_', 1, REMOTE_SENSOR, 'CPU Package');
+
+  // ── TEST 8: remote tiles render live ──
+  console.log('\n[test 8] composite and derived tiles on a remote source render');
+  const remoteLive = await waitForImage(ctxCompositeRemote, placeholder, false);
+  if (remoteLive && remoteLive !== placeholder) pass('test 8a — remote-only composite tile renders');
+  else fail('test 8a — remote-only composite tile has no live image');
+  const mixedLive = await waitForImage(ctxDerivedMixed, placeholder, false);
+  if (mixedLive && mixedLive !== placeholder) pass('test 8b — derived tile with a local and a remote slot renders');
+  else fail('test 8b — derived tile with a local and a remote slot has no live image');
+
+  // ── TEST 9: remote source gone, HWiNFO itself still polling ──
+  console.log('\n[test 9] remote source stops polling');
+  await mockRemoteSource(true, false);
+  const mixedDown = await waitForImage(ctxDerivedMixed, placeholder, true);
+  if (mixedDown === placeholder) pass('test 9a — derived tile with one live slot left shows the placeholder');
+  else fail('test 9a — derived tile kept an image while only one slot had live data');
+  const remoteDown = await waitForImage(ctxCompositeRemote, placeholder, true);
+  if (remoteDown === placeholder) pass('test 9b — remote-only composite tile shows the placeholder');
+  else fail('test 9b — remote-only composite tile does not show the placeholder');
+  const localStill = await tileImage(ctxCompositeLocal);
+  if (localStill && localStill !== placeholder) pass('test 9c — local composite tile is unaffected');
+  else fail('test 9c — local composite tile went to the placeholder');
+
+  // ── TEST 10: remote source back ──
+  console.log('\n[test 10] remote source polls again');
+  await mockRemoteSource(true, true);
+  const mixedUp = await waitForImage(ctxDerivedMixed, placeholder, false);
+  if (mixedUp && mixedUp !== placeholder) pass('test 10a — derived tile resumes rendering');
+  else fail('test 10a — derived tile stayed on the placeholder');
+  const remoteUp = await waitForImage(ctxCompositeRemote, placeholder, false);
+  if (remoteUp && remoteUp !== placeholder) pass('test 10b — remote-only composite tile resumes rendering');
+  else fail('test 10b — remote-only composite tile stayed on the placeholder');
+
+  // ── TEST 11: local source gone, remote still polling; open inspector is told ──
+  console.log('\n[test 11] local source stops polling while the remote source polls');
+  {
+    const { ws } = await connectPI(wsPort, ctxCompositeLocal, COMPOSITE_ACTION);
+    const statusP = want => waitForMessage(ws, msg => {
+      if (msg.event !== 'sendToPropertyInspector') return undefined;
+      const pl = msg.payload || {};
+      if (typeof pl.error === 'boolean' && pl.error === want) return pl;
+    }, 15000).catch(() => null);
+
+    const errorP = statusP(true);
+    await mockSource(false);
+    const errorMsg = await errorP;
+    if (errorMsg && errorMsg.message === PRODUCT.name + ' Unavailable') pass('test 11a — open composite inspector is told HWiNFO is unavailable');
+    else fail('test 11a — open composite inspector got no unavailable status');
+
+    const localDown = await waitForImage(ctxCompositeLocal, placeholder, true);
+    if (localDown === placeholder) pass('test 11b — local composite tile shows the placeholder');
+    else fail('test 11b — local composite tile does not show the placeholder');
+
+    const before = await tileImage(ctxCompositeRemote);
+    await mockSet('/remotecpu/0/temperature/0', 66);
+    const after = await waitForImage(ctxCompositeRemote, before, false);
+    if (after && after !== before && after !== placeholder) pass('test 11c — remote-only composite tile keeps following its source');
+    else fail('test 11c — remote-only composite tile stopped updating when the local source went away');
+
+    const showP = statusP(false);
+    await mockSource(true);
+    const showMsg = await showP;
+    if (showMsg && showMsg.message === 'show_ui') pass('test 11d — open composite inspector gets its UI back');
+    else fail('test 11d — open composite inspector got no show_ui status');
+    ws.close();
+  }
+
   // cleanup: remove remote source again
+  await mockSource(true);
   await mockRemoteSource(false, false);
   await mockReset();
+  for (const k of ALL_KEYS) await deleteSlot(piPort, k);
 
   summary();
 }

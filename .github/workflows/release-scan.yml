@@ -28,6 +28,10 @@ jobs:
           go-version-file: go.mod
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      # scan-release.sh is one of the scripts shared with the other plugins;
+      # they come from the module streamdeck-core.
+      - name: Shared files from streamdeck-core
+        run: make core-assets
       - name: Scan the latest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,6 +47,10 @@ jobs:
           go-version-file: go.mod
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      # scan-release.sh is one of the scripts shared with the other plugins;
+      # they come from the module streamdeck-core.
+      - name: Shared files from streamdeck-core
+        run: make core-assets
       - name: Scan the version published on the Marketplace
         env:
           GH_TOKEN: ${{ github.token }}
