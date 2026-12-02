@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/moeilijk/hwinfo-streamdeck/pkg/graph"
+	"github.com/moeilijk/streamdeck-core/graph"
 )
 
 func BenchmarkFoo(b *testing.B) {

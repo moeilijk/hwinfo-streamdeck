@@ -190,4 +190,4 @@ Portions of this implementation and README were drafted with AI assistance and r
 
 [GPL-3.0](LICENSE). The plugin was created by Shayne Sweeney and was originally unlicensed; he gave me permission to place it under GPL-3.0 when I took over maintenance in 2026.
 
-The plugin embeds the font Roboto Condensed Bold, which is licensed under the [Apache License 2.0](pkg/graph/fonts/LICENSE.txt). The license text ships with the plugin in `licenses/RobotoCondensed-LICENSE.txt`.
+The plugin embeds the font Roboto Condensed Bold, which is licensed under the [Apache License 2.0](https://github.com/moeilijk/streamdeck-core/blob/main/graph/fonts/LICENSE.txt). The license text ships with the plugin in `licenses/RobotoCondensed-LICENSE.txt`.

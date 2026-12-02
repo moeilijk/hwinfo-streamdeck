@@ -3,7 +3,7 @@ package product
 import (
 	"errors"
 
-	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
+	core "github.com/moeilijk/streamdeck-core/plugin"
 )
 
 // The product-specific side of "Reset on press" (see reset.go).

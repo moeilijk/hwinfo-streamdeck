@@ -3,8 +3,8 @@ package product
 import (
 	"encoding/json"
 
-	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
-	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
+	core "github.com/moeilijk/streamdeck-core/plugin"
+	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
 // hwinfoProduct is HWiNFO as the core knows it: the Product of this plugin.

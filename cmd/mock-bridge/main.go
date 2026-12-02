@@ -24,7 +24,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-plugin"
-	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
+	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
 type mockReading struct {

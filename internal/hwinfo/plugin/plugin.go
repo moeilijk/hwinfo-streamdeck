@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo"
-	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
+	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
 // Plugin implementation

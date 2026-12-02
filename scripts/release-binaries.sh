@@ -117,6 +117,10 @@ changed="$(
   {
     git diff --name-only "$prev" HEAD -- "${dirs[@]}"
     git status --porcelain -- "${dirs[@]}" | cut -c4-
+    # The shared code comes from the module streamdeck-core: another
+    # version of it in go.mod is a change of the code in the binaries.
+    git diff "$prev" HEAD -- go.mod | grep -q '^[-+][^-+].*moeilijk/streamdeck-core ' && echo go.mod
+    git diff HEAD -- go.mod | grep -q '^[-+][^-+].*moeilijk/streamdeck-core ' && echo go.mod
   } | grep -v '_test\.go$' | sort -u || true
 )"
 

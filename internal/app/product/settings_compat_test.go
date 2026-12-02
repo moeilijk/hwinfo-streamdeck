@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
-	"github.com/moeilijk/hwinfo-streamdeck/pkg/streamdeck/sdtest"
+	core "github.com/moeilijk/streamdeck-core/plugin"
+	"github.com/moeilijk/streamdeck-core/streamdeck/sdtest"
 )
 
 // The json names "sensorUid" and "readingId" and the form of their values

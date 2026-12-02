@@ -7,7 +7,7 @@ import (
 
 	"github.com/hashicorp/go-plugin"
 	hwinfoplugin "github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo/plugin"
-	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
+	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
 func main() {

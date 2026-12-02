@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
-	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
-	"github.com/moeilijk/hwinfo-streamdeck/pkg/streamdeck/sdtest"
+	core "github.com/moeilijk/streamdeck-core/plugin"
+	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
+	"github.com/moeilijk/streamdeck-core/streamdeck/sdtest"
 )
 
 // Tests of the HWiNFO source backend (source_backend.go).
