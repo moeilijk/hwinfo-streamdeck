@@ -122,6 +122,7 @@ assets/
 /com.moeilijk.hwinfo.sdPlugin/pi_utils.js
 /com.moeilijk.hwinfo.sdPlugin/settings_pi.html
 /com.moeilijk.hwinfo.sdPlugin/settings_pi.js
+/scripts/av-check.sh
 /scripts/av-online-check.js
 /scripts/bump-manifest-version.ps1
 /scripts/bump-manifest-version.sh
@@ -133,6 +134,7 @@ assets/
 /scripts/defender-vm/firstlogon.ps1
 /scripts/defender-vm/summary.py
 /scripts/defender-vm/windows-update.ps1
+/scripts/dial-harness.js
 /scripts/ensure-deckbridge-dials.js
 /scripts/fix-settings-title-alignment.ps1
 /scripts/live-e2e-guard.js
@@ -149,6 +151,7 @@ assets/
 /scripts/test-deckbridge-lock.sh
 /scripts/test-defender-vm-lock.sh
 /scripts/test-defender-vm-summary.py
+/scripts/test-derived-pi.js
 /scripts/test-dial-bulk-live-e2e.js
 /scripts/test-dial-bulk-render.js
 /scripts/test-dial-derived-live-e2e.js
@@ -170,7 +173,13 @@ assets/
 /scripts/with-deckbridge.sh
 /tests/integration/helpers.js
 /tests/integration/test-clock.js
+/tests/integration/test-composite-global-suppress.js
 /tests/integration/test-composite-thresholds.js
 /tests/integration/test-derived-thresholds.js
+/tests/integration/test-favorites.js
+/tests/integration/test-global-settings-complete.js
+/tests/integration/test-global-thresholds.js
 /tests/integration/test-per-tile-thresholds.js
+/tests/integration/test-reading-options.js
+/tests/integration/test-settings-tile.js
 # <<< streamdeck-core

@@ -10,6 +10,14 @@
 //   mockReset()                   puts every reading back
 //   mockSource(available)         takes the source away or brings it back
 //   mockReadings()                min, value and max of every reading, by path
+//   settingsStatusProblem(payload) what is wrong with the product's part of the
+//                                 status a Settings inspector gets, or ''
+//   productGlobalSettings(gs)     { settings, summary, problem }: what the
+//                                 product stores in the global settings, in
+//                                 a few words, and why it is no starting
+//                                 point for a test ('' when it is)
+//   mockRecordRange(path, min, max, pollMs)  the source reports this recorded range
+//   resetOnPressTests(t)          the tests of "Reset on press" for this source
 //
 // Only here, because only the mock-bridge has them:
 //   mockMinMax(path, min, max)            sets the range the source recorded
@@ -82,9 +90,73 @@ function mockMinMax(path, min, max) {
 // source to choose.
 async function prepareSource(wsPort, settingsContext) {}
 
+// ── The status of a settings tile ─────────────────────────────────────────────
+// HWiNFO adds nothing to the status: there are no source profiles.
+function settingsStatusProblem(payload) {
+  if (payload.sourceProfiles !== undefined) {
+    return `unexpected sourceProfiles in payload: ${JSON.stringify(payload.sourceProfiles)}`;
+  }
+  return '';
+}
+
+// ── The global settings ───────────────────────────────────────────────────────
+// The product stores nothing of its own in the global settings.
+function productGlobalSettings(gs) {
+  return { settings: {}, summary: 'no product settings', problem: '' };
+}
+
+// ── The recorded range of a reading ───────────────────────────────────────────
+// mockRecordRange makes the source report min..max as the recorded range of
+// a reading: the mock-bridge takes the range as it is given.
+function mockRecordRange(path, min, max, pollMs) {
+  return mockMinMax(path, min, max);
+}
+
+// ── Reset on press ────────────────────────────────────────────────────────────
+// The plugin reads HWiNFO through its shared memory and cannot reset the
+// MIN/MAX of a sensor, so "Reset on press" is not offered and a key press
+// never resets. t holds the tile and the helpers of test-reading-options.js.
+async function resetOnPressTests(t) {
+  const { wsPort, piPort, ctx, keyIndex, action, pollMs, resetPath,
+    pass, fail, sleep, connectPI, getTileSettings, setOption, graphLevels, pressKey } = t;
+
+  // ── TEST 1: the source cannot reset, and the inspector is told so ───────────
+  console.log('\n[test 1] Reset on press is not offered');
+  {
+    const { ws, payload } = await connectPI(wsPort, ctx, action);
+    ws.close();
+    if (payload.resetSupported === false) pass('test 1 — the inspector payload says the source cannot reset MIN/MAX');
+    else fail(`test 1 — resetSupported is ${JSON.stringify(payload.resetSupported)}, expected false`);
+  }
+  const s = await getTileSettings(wsPort, ctx, action);
+  if (!s.resetMinMaxOnPress) pass('test 1 — resetMinMaxOnPress is off for a new tile');
+  else fail('test 1 — resetMinMaxOnPress is on for a new tile');
+
+  // ── TEST 2: a stored option does nothing without a source that can reset ────
+  console.log('\n[test 2] a key press never resets, even with the option stored');
+  await setOption(wsPort, ctx, 'resetMinMaxOnPress', true);
+  const before = await mockReadings();
+  const histBefore = await graphLevels(piPort, keyIndex);
+  await pressKey(piPort, keyIndex);
+  await sleep(pollMs * 3);
+  const now = await mockReadings();
+  if (now[resetPath].min === before[resetPath].min && now[resetPath].max === before[resetPath].max) {
+    pass(`test 2 — the source keeps its range ${before[resetPath].min}..${before[resetPath].max}`);
+  } else {
+    fail(`test 2 — source range changed: ${JSON.stringify(now[resetPath])}`);
+  }
+  const histStill = await graphLevels(piPort, keyIndex);
+  if (histBefore.levels >= 2 && histStill.levels >= 2) {
+    pass(`test 2 — the key keeps its graph history (${histStill.levels} levels)`);
+  } else {
+    fail(`test 2 — expected a graph with history before and after the press, got ${histBefore.levels} and ${histStill.levels} levels`);
+  }
+}
+
 module.exports = {
   MOCK_PORT, MOCK_HOST,
-  prepareSource,
+  prepareSource, settingsStatusProblem, productGlobalSettings,
+  mockRecordRange, resetOnPressTests,
   mockSet, mockReset, mockSource, mockReadings,
   mockMinMax, mockRemoteSource,
 };
