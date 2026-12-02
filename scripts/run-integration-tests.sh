@@ -10,6 +10,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The files shared with the other plugins come from the module streamdeck-core.
+bash "$SCRIPT_DIR/core-assets.sh"
 ROOT="$SCRIPT_DIR/.."
 
 # The emulator is shared with other projects: this run restarts it and needs

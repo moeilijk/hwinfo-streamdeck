@@ -44,7 +44,12 @@ debug:
 	-@install-plugin.bat
 # @xcopy com.moeilijk.hwinfo.sdPlugin $(APPDATA)\\Elgato\\StreamDeck\\Plugins\\com.moeilijk.hwinfo.sdPlugin\\ /E /Q /Y
 
-verify:
+# The files shared with the other plugins come from the module streamdeck-core
+# (scripts/core-assets.sh). Everything that tests, packs or deploys needs them.
+core-assets:
+	bash scripts/core-assets.sh
+
+verify: core-assets
 	@unformatted="$$(gofmt -l $$(git ls-files '*.go'))"; \
 	if [ -n "$$unformatted" ]; then echo "gofmt needed:"; echo "$$unformatted"; exit 1; fi
 	$(GOTARGETENV) $(CGOWINENV) $(GOCMD) build ./...
@@ -73,7 +78,7 @@ verify:
 # release's binaries back, after checking their hashes and scanning them, so
 # the hashes stay the same (#126). REBUILD_BINARIES=1 ships the fresh ones
 # regardless.
-release: verify
+release: core-assets verify
 	bash scripts/build-release-binaries.sh
 	bash scripts/release-binaries.sh
 	-@rm -f build/com.moeilijk.hwinfo.streamDeckPlugin build/com.moeilijk.hwinfo-[0-9]*.streamDeckPlugin
@@ -99,9 +104,9 @@ verify-release:
 # gate; VirusTotal, MetaDefender and OpenTIP run when their API keys are set.
 # AV_CHECK_FLAGS: --upload (submit unknown files), --reanalyze (VirusTotal rescan), --offline, --update.
 AV_CHECK_FLAGS?=
-av-check:
+av-check: core-assets
 	bash scripts/av-check.sh $(AV_CHECK_FLAGS)
 
 # Version bumps are explicit. Commit/release paths must not mutate manifest.json.
-bump-version:
-	./scripts/bump-manifest-version.sh
+bump-version: core-assets
+	bash scripts/bump-manifest-version.sh

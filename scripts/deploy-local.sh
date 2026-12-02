@@ -2,6 +2,8 @@
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The files shared with the other plugins come from the module streamdeck-core.
+bash "$root_dir/scripts/core-assets.sh"
 source "$root_dir/scripts/product.env"
 plugin_dir="$root_dir/$PRODUCT_ID.sdPlugin"
 
