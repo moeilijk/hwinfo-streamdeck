@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/moeilijk/hwinfo-streamdeck/internal/app/product"
 	plugin "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
 )
 
@@ -34,6 +35,7 @@ func main() {
 
 	flag.Parse()
 
+	plugin.Use(product.New())
 	p, err := plugin.NewPlugin(*port, *pluginUUID, *registerEvent, *info)
 	if err != nil {
 		log.Fatal("NewPlugin failed:", err)

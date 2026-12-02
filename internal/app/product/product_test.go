@@ -1,6 +1,4 @@
-//go:build !coreonly
-
-package streamdeckplugin
+package product
 
 import (
 	"encoding/json"
@@ -9,7 +7,12 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
 )
+
+// The core takes its names from the product, as it does in the plugin.
+func init() { core.Use(New()) }
 
 // The action UUIDs are built from productID. A constant that drifts away from
 // manifest.json gives a plugin whose tiles Stream Deck never routes to it,
@@ -36,7 +39,7 @@ func TestActionsMatchTheManifest(t *testing.T) {
 		got = append(got, a.UUID)
 	}
 	sort.Strings(got)
-	want := []string{clockAction, compositeAction, derivedAction, dialAction, readingAction, settingsAction}
+	want := core.Actions()
 	sort.Strings(want)
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Fatalf("manifest actions %v, constants %v", got, want)
@@ -47,8 +50,8 @@ func TestActionsMatchTheManifest(t *testing.T) {
 // ones on the deck and in the inspectors before the names moved to
 // product.go, for the product this repository builds.
 func TestProductTexts(t *testing.T) {
-	if !strings.HasSuffix(sourceUnavailableMessage, " Unavailable") || !strings.HasPrefix(sourceUnavailableMessage, productName) {
-		t.Fatalf("unavailable message %q", sourceUnavailableMessage)
+	if msg := core.SourceUnavailableMessage(); !strings.HasSuffix(msg, " Unavailable") || !strings.HasPrefix(msg, productName) {
+		t.Fatalf("unavailable message %q", msg)
 	}
 	if productName == "" || productShort == "" || productBin == "" {
 		t.Fatalf("an empty product name: %q %q %q", productName, productShort, productBin)

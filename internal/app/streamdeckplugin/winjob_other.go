@@ -5,5 +5,5 @@ package streamdeckplugin
 
 import "os"
 
-func newProcessExitGroup() (processExitGroup, error)             { return nil, nil }
-func attachProcessToJob(_ processExitGroup, _ *os.Process) error { return nil }
+func NewProcessExitGroup() (ProcessExitGroup, error)             { return nil, nil }
+func AttachProcessToJob(_ ProcessExitGroup, _ *os.Process) error { return nil }

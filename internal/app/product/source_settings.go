@@ -1,6 +1,4 @@
-//go:build !coreonly
-
-package streamdeckplugin
+package product
 
 import "encoding/json"
 

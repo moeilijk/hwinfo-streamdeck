@@ -10,7 +10,7 @@ type globalSettings struct {
 	DerivedPresets   json.RawMessage   `json:"derivedPresets,omitempty"`   // Derived presets, owned by the Derived Property Inspector
 	// What the product stores next to the core's settings, on the same level
 	// of the JSON object. The core keeps it and does not read it.
-	Product productData `json:"-"`
+	Product ProductData `json:"-"`
 }
 
 // settingsTileSettings stores per-tile appearance settings for the settings action
@@ -23,7 +23,7 @@ type settingsTileSettings struct {
 	ShowTitleInGraph *bool  `json:"showTitleInGraph"` // mirrors graph tile title behavior
 	// What the product stores with a settings tile. The core keeps it and
 	// does not read it.
-	Product productData `json:"-"`
+	Product ProductData `json:"-"`
 }
 
 // Threshold represents a single configurable threshold level

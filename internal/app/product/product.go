@@ -1,6 +1,4 @@
-//go:build !coreonly
-
-package streamdeckplugin
+package product
 
 // The product this plugin is built for. This is the one file of the shared
 // plugin code that differs between lhm-streamdeck and hwinfo-streamdeck by

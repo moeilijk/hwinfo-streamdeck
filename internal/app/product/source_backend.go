@@ -1,6 +1,4 @@
-//go:build !coreonly
-
-package streamdeckplugin
+package product
 
 import (
 	"fmt"
@@ -11,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-plugin"
+	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
 	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 )
 
@@ -26,7 +25,7 @@ type bridgeBackend struct {
 	mu  sync.RWMutex
 	c   *plugin.Client
 	hw  hwsensorsservice.HardwareService
-	peg processExitGroup
+	peg core.ProcessExitGroup
 
 	startOnce sync.Once
 	stopOnce  sync.Once
@@ -89,7 +88,7 @@ func (b *bridgeBackend) Stop() {
 		b.c.Kill()
 	}
 	if b.peg != nil {
-		_ = b.peg.dispose()
+		_ = b.peg.Dispose()
 	}
 }
 
@@ -116,9 +115,9 @@ func (b *bridgeBackend) startClientLocked() error {
 		return err
 	}
 
-	g, err := newProcessExitGroup()
+	g, err := core.NewProcessExitGroup()
 	if err == nil {
-		if attachProcessToJob(g, cmd.Process) == nil {
+		if core.AttachProcessToJob(g, cmd.Process) == nil {
 			b.peg = g
 		}
 	}
@@ -162,7 +161,7 @@ func (b *bridgeBackend) Sources(timeout time.Duration) ([]hwsensorsservice.Sourc
 	if err != nil {
 		return nil, err
 	}
-	sources, err := withTimeout(timeout, "sources", hw.Sources)
+	sources, err := core.WithTimeout(timeout, "sources", hw.Sources)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +180,7 @@ func (b *bridgeBackend) Sensors(timeout time.Duration) ([]hwsensorsservice.Senso
 	if err != nil {
 		return nil, err
 	}
-	return withTimeout(timeout, "sensors", hw.Sensors)
+	return core.WithTimeout(timeout, "sensors", hw.Sensors)
 }
 
 // Readings returns the readings of one sensor; the bridge takes the full,
@@ -191,7 +190,7 @@ func (b *bridgeBackend) Readings(uid string, timeout time.Duration) ([]hwsensors
 	if err != nil {
 		return nil, err
 	}
-	return withTimeout(timeout, "readings", func() ([]hwsensorsservice.Reading, error) {
+	return core.WithTimeout(timeout, "readings", func() ([]hwsensorsservice.Reading, error) {
 		return hw.ReadingsForSensorID(uid)
 	})
 }

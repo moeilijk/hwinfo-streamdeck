@@ -13,9 +13,9 @@ import (
 
 type winJobGroup struct{ h winpeg.ProcessExitGroup }
 
-func (g *winJobGroup) dispose() error { return g.h.Dispose() }
+func (g *winJobGroup) Dispose() error { return g.h.Dispose() }
 
-func newProcessExitGroup() (processExitGroup, error) {
+func NewProcessExitGroup() (ProcessExitGroup, error) {
 	h, err := winpeg.NewProcessExitGroup()
 	if err != nil {
 		return nil, err
@@ -23,7 +23,7 @@ func newProcessExitGroup() (processExitGroup, error) {
 	return &winJobGroup{h}, nil
 }
 
-func attachProcessToJob(g processExitGroup, p *os.Process) error {
+func AttachProcessToJob(g ProcessExitGroup, p *os.Process) error {
 	wg, ok := g.(*winJobGroup)
 	if !ok {
 		return errors.New("not a win job group")

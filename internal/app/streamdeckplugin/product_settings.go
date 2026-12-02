@@ -5,18 +5,18 @@ import (
 	"encoding/json"
 )
 
-// productData is what a product stores in the global settings or with a
+// ProductData is what a product stores in the global settings or with a
 // settings tile: the keys it names in productInfo.GlobalKeys and productInfo.TileKeys,
 // each with its JSON value. The core stores these keys on the same level of
 // the JSON object as its own fields and knows nothing of their content.
 //
-// A productData that is stored is never changed again: a change makes a new
+// A ProductData that is stored is never changed again: a change makes a new
 // one. A copy of the settings can therefore be read without the lock.
-type productData map[string]json.RawMessage
+type ProductData map[string]json.RawMessage
 
 // with returns a copy of d in which change has been applied.
-func (d productData) with(change func(productData)) productData {
-	out := make(productData, len(d)+1)
+func (d ProductData) with(change func(ProductData)) ProductData {
+	out := make(ProductData, len(d)+1)
 	for k, v := range d {
 		out[k] = v
 	}
@@ -25,7 +25,7 @@ func (d productData) with(change func(productData)) productData {
 }
 
 // pickProductData takes the keys of the product out of a JSON object.
-func pickProductData(raw []byte, keys []string) productData {
+func pickProductData(raw []byte, keys []string) ProductData {
 	if len(keys) == 0 {
 		return nil
 	}
@@ -33,14 +33,14 @@ func pickProductData(raw []byte, keys []string) productData {
 	if err := json.Unmarshal(raw, &all); err != nil {
 		return nil
 	}
-	var out productData
+	var out ProductData
 	for _, k := range keys {
 		v, ok := all[k]
 		if !ok || bytes.Equal(v, []byte("null")) {
 			continue
 		}
 		if out == nil {
-			out = productData{}
+			out = ProductData{}
 		}
 		out[k] = v
 	}
@@ -49,11 +49,12 @@ func pickProductData(raw []byte, keys []string) productData {
 
 // appendProductData adds the keys of the product to a JSON object the core
 // wrote, in the order of keys.
-func appendProductData(core []byte, data productData, keys []string) ([]byte, error) {
+func appendProductData(core []byte, data ProductData, keys []string) ([]byte, error) {
 	if len(data) == 0 {
 		return core, nil
 	}
-	buf := bytes.NewBuffer(make([]byte, 0, len(core)+64))
+	var buf bytes.Buffer
+	buf.Grow(len(core))
 	buf.Write(core[:len(core)-1])
 	for _, k := range keys {
 		v, ok := data[k]

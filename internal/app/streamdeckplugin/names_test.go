@@ -22,8 +22,8 @@ func TestUniqueName(t *testing.T) {
 		{"New 2", []string{"New 2"}, "New 2 2"},
 		{"new", []string{"New"}, "new"}, // names differ by case
 	} {
-		if got := uniqueName(c.name, c.taken); got != c.want {
-			t.Errorf("uniqueName(%q, %q) = %q, want %q", c.name, c.taken, got, c.want)
+		if got := UniqueName(c.name, c.taken); got != c.want {
+			t.Errorf("UniqueName(%q, %q) = %q, want %q", c.name, c.taken, got, c.want)
 		}
 	}
 }

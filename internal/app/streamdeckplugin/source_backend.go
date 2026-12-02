@@ -7,10 +7,10 @@ import (
 	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 )
 
-// sourceBackend is the product-specific side of the sensor sources: what a
+// SourceBackend is the product-specific side of the sensor sources: what a
 // source is and how its data is fetched. The core never talks to a bridge or
 // an endpoint directly.
-type sourceBackend interface {
+type SourceBackend interface {
 	// Start brings the backend up and keeps it up until Stop: it watches what
 	// it started and restarts it when it stops or never came up. Start is
 	// idempotent. The core calls it when the global settings are known, and
@@ -220,8 +220,8 @@ func (p *Plugin) sourcesPayload() []evSendCatalogSource {
 	return out
 }
 
-// withTimeout runs call and gives up after timeout.
-func withTimeout[T any](timeout time.Duration, what string, call func() (T, error)) (T, error) {
+// WithTimeout runs call and gives up after timeout.
+func WithTimeout[T any](timeout time.Duration, what string, call func() (T, error)) (T, error) {
 	type result struct {
 		v   T
 		err error

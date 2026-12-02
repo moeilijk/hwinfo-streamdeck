@@ -1,20 +1,19 @@
-//go:build coreonly
-
 package streamdeckplugin
 
 import (
 	"encoding/json"
 	"errors"
+	"sync/atomic"
+	"testing"
 	"time"
 
 	hwsensorsservice "github.com/moeilijk/hwinfo-streamdeck/pkg/service"
 )
 
-// The product the core is built with when it is built on its own
-// (-tags coreonly): fixed names, no settings of its own, and one service that
-// has no source. Building and testing the core with this file instead
-// of the product files of a plugin proves that no core file uses a name from
-// a product file.
+// The product the core tests run with: fixed names, two keys of its own in
+// the global settings and one in a settings tile, and a backend without a
+// source. The core imports no product, so these tests prove that it works
+// without the files of one.
 
 // noSourceBackend is the backend of this product: it has no source. The
 // core tests bring their own (backend_double_test.go).
@@ -38,13 +37,17 @@ func (noSourceBackend) Readings(string, time.Duration) ([]hwsensorsservice.Readi
 // coreOnlyProduct is the Product of the core built on its own.
 type coreOnlyProduct struct{}
 
-func builtProduct() Product { return coreOnlyProduct{} }
+func init() { Use(coreOnlyProduct{}) }
 
 func (coreOnlyProduct) Info() ProductInfo {
-	return ProductInfo{ID: "com.example.core", Name: "Core Test Source", Short: "CORE", Bin: "core"}
+	return ProductInfo{
+		ID: "com.example.core", Name: "Core Test Source", Short: "CORE", Bin: "core",
+		GlobalKeys: []string{"testSources", "testDefault"},
+		TileKeys:   []string{"testSelected"},
+	}
 }
 
-func (coreOnlyProduct) NewSourceBackend(p *Plugin) sourceBackend { return noSourceBackend{} }
+func (coreOnlyProduct) NewSourceBackend(p *Plugin) SourceBackend { return noSourceBackend{} }
 
 func (coreOnlyProduct) ConvertStoredSources(raw *json.RawMessage) (*json.RawMessage, bool) {
 	return raw, false
@@ -54,11 +57,14 @@ func (coreOnlyProduct) ConvertStoredGlobalSettings(raw json.RawMessage) (json.Ra
 	return raw, false
 }
 
-func (coreOnlyProduct) GlobalSettingsLoaded(data productData) (productData, bool) {
+func (coreOnlyProduct) GlobalSettingsLoaded(data ProductData) (ProductData, bool) {
 	return data, false
 }
 
-func (coreOnlyProduct) SettingsChanged(p *Plugin) {}
+// settingsChangedCalls counts the calls of SettingsChanged.
+var settingsChangedCalls atomic.Int32
+
+func (coreOnlyProduct) SettingsChanged(p *Plugin) { settingsChangedCalls.Add(1) }
 
 func (coreOnlyProduct) HandleSettingsMessage(p *Plugin, context string, payload map[string]*json.RawMessage) bool {
 	return false
@@ -75,4 +81,20 @@ func (coreOnlyProduct) ResetSupported() bool { return false }
 
 func (coreOnlyProduct) ResetMinMax(p *Plugin, sensorUID string, readingID int32) error {
 	return errResetUnsupported
+}
+
+// What the test product stores in the global settings, for the tests in
+// globalsettings_test.go.
+const productGlobalSettingsJSON = `
+ "testSources": [{"id":"a","host":"127.0.0.1"},{"id":"b","host":"192.168.1.20"}],
+ "testDefault": "a",`
+
+func assertProductSettingsComplete(t *testing.T, settings map[string]json.RawMessage) {
+	t.Helper()
+	if got := string(settings["testSources"]); got != `[{"id":"a","host":"127.0.0.1"},{"id":"b","host":"192.168.1.20"}]` {
+		t.Errorf("testSources = %s, want both sources", got)
+	}
+	if got := string(settings["testDefault"]); got != `"a"` {
+		t.Errorf("testDefault = %s, want \"a\"", got)
+	}
 }

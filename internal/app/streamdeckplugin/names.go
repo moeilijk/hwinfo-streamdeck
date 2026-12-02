@@ -2,11 +2,11 @@ package streamdeckplugin
 
 import "fmt"
 
-// uniqueName returns name when no item in taken carries it yet, and otherwise
+// UniqueName returns name when no item in taken carries it yet, and otherwise
 // the name with the first free number behind it: "New", "New 2", "New 3".
 // Everything the user adds by name goes through it, so two items in one list
 // never look the same.
-func uniqueName(name string, taken []string) string {
+func UniqueName(name string, taken []string) string {
 	inUse := make(map[string]bool, len(taken))
 	for _, t := range taken {
 		inUse[t] = true
@@ -21,7 +21,7 @@ func uniqueName(name string, taken []string) string {
 	}
 }
 
-// thresholdNames lists the names of thresholds, for uniqueName.
+// thresholdNames lists the names of thresholds, for UniqueName.
 func thresholdNames(thresholds []Threshold) []string {
 	names := make([]string, len(thresholds))
 	for i, t := range thresholds {

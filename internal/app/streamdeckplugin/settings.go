@@ -47,9 +47,9 @@ func decodeActionSettings(raw *json.RawMessage) (actionSettings, bool, error) {
 		if sensorID != "" && readingPath != "" {
 			migrated = true
 			id := makeReadingIDCompat(sensorID, readingPath)
-			rawMap["sensorUid"] = mustJSON(strconv.Quote(sensorID))
-			rawMap["readingId"] = mustJSON(strconv.Quote(strconv.FormatInt(int64(id), 10)))
-			rawMap["isValid"] = mustJSON("true")
+			rawMap["sensorUid"] = MustJSON(strconv.Quote(sensorID))
+			rawMap["readingId"] = MustJSON(strconv.Quote(strconv.FormatInt(int64(id), 10)))
+			rawMap["isValid"] = MustJSON("true")
 		}
 	}
 
@@ -73,7 +73,7 @@ func decodeActionSettings(raw *json.RawMessage) (actionSettings, bool, error) {
 	return settings, migrated, nil
 }
 
-func mustJSON(raw string) json.RawMessage {
+func MustJSON(raw string) json.RawMessage {
 	return json.RawMessage(raw)
 }
 

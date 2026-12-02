@@ -25,7 +25,7 @@ type Product interface {
 	Info() ProductInfo
 
 	// NewSourceBackend makes the backend that serves the sensor sources.
-	NewSourceBackend(p *Plugin) sourceBackend
+	NewSourceBackend(p *Plugin) SourceBackend
 
 	// ConvertStoredSources converts tile settings stored in an older format,
 	// ConvertStoredGlobalSettings does so for global settings. Both return
@@ -37,7 +37,7 @@ type Product interface {
 	// settings Stream Deck handed it. It gets the product's part of them and
 	// returns that part as it has to be, and whether it changed anything, so
 	// the core stores them.
-	GlobalSettingsLoaded(data productData) (productData, bool)
+	GlobalSettingsLoaded(data ProductData) (ProductData, bool)
 
 	// SettingsChanged runs whenever tile settings or global settings can
 	// have changed.
@@ -59,8 +59,22 @@ type Product interface {
 }
 
 // product is the product this plugin is built with, productInfo what it
-// says of itself.
+// says of itself. Both are set by Use.
 var (
-	product     = builtProduct()
-	productInfo = product.Info()
+	product     Product
+	productInfo ProductInfo
 )
+
+// Use tells the core which product it is built into. A plugin calls it once,
+// before NewPlugin.
+func Use(p Product) {
+	product = p
+	productInfo = p.Info()
+	readingAction = productInfo.ID + ".reading"
+	compositeAction = productInfo.ID + ".composite"
+	derivedAction = productInfo.ID + ".derived"
+	dialAction = productInfo.ID + ".dial"
+	clockAction = productInfo.ID + ".clock"
+	settingsAction = productInfo.ID + ".settings"
+	sourceUnavailableMessage = productInfo.Name + " Unavailable"
+}

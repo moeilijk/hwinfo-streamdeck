@@ -1,8 +1,10 @@
-//go:build !coreonly
+package product
 
-package streamdeckplugin
+import (
+	"errors"
 
-import "errors"
+	core "github.com/moeilijk/hwinfo-streamdeck/internal/app/streamdeckplugin"
+)
 
 // The product-specific side of "Reset on press" (see reset.go).
 //
@@ -14,6 +16,6 @@ var errResetUnsupported = errors.New("the sensor source cannot reset MIN/MAX")
 
 // resetSourceMinMax resets the MIN/MAX of the reading behind settings at the
 // sensor source.
-func (p *Plugin) resetSourceMinMax(sensorUID string, readingID int32) error {
+func resetSourceMinMax(p *core.Plugin, sensorUID string, readingID int32) error {
 	return errResetUnsupported
 }

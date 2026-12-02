@@ -31,11 +31,11 @@ func TestProductDataIsKeptByKey(t *testing.T) {
 	}
 }
 
-// A change makes a new productData: a copy of the settings taken earlier
+// A change makes a new ProductData: a copy of the settings taken earlier
 // still holds what it held.
 func TestProductDataChangeLeavesCopiesAlone(t *testing.T) {
-	before := productData{"a": json.RawMessage(`1`)}
-	after := before.with(func(d productData) {
+	before := ProductData{"a": json.RawMessage(`1`)}
+	after := before.with(func(d ProductData) {
 		d["a"] = json.RawMessage(`2`)
 		d["b"] = json.RawMessage(`3`)
 	})
@@ -45,7 +45,7 @@ func TestProductDataChangeLeavesCopiesAlone(t *testing.T) {
 	if string(after["a"]) != `2` || string(after["b"]) != `3` {
 		t.Errorf("the change is missing: %v", after)
 	}
-	if got := productData(nil).with(func(d productData) { d["a"] = json.RawMessage(`1`) }); len(got) != 1 {
+	if got := ProductData(nil).with(func(d ProductData) { d["a"] = json.RawMessage(`1`) }); len(got) != 1 {
 		t.Errorf("a change on nothing gave %v", got)
 	}
 }

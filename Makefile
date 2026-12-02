@@ -51,10 +51,6 @@ verify:
 	$(GOTARGETENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo.exe ./cmd/hwinfo_streamdeck_plugin
 	$(GOTARGETENV) $(CGOWINENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo-bridge.exe ./cmd/hwinfo-bridge
 	$(GOCMD) test $$($(GOCMD) list ./... 2>/dev/null | grep -v 'cmd/hwinfo_streamdeck_plugin\|cmd/hwinfo_debugger\|app/streamdeckplugin')
-	# The core without one product file of this plugin: it builds, and its
-	# tests pass on the product in product_coreonly.go.
-	$(GOCMD) vet -tags coreonly ./internal/app/streamdeckplugin
-	$(GOCMD) test -tags coreonly ./internal/app/streamdeckplugin
 	bash scripts/verify-settings-pi.sh
 	python3 scripts/test-manifest-action-names.py
 	bash scripts/test-av-check-files.sh

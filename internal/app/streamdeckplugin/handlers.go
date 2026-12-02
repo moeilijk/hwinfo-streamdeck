@@ -739,7 +739,7 @@ func (p *Plugin) handleAddThreshold(event *streamdeck.EvSendToPlugin, sdpi *evSd
 	if name == "" {
 		name = "New"
 	}
-	name = uniqueName(name, thresholdNames(settings.Thresholds))
+	name = UniqueName(name, thresholdNames(settings.Thresholds))
 
 	bg := defaultColor(settings.BackgroundColor, "#000000")
 	fg := defaultColor(settings.ForegroundColor, "#005128")
@@ -1065,7 +1065,7 @@ func (p *Plugin) handleGlobalAddThreshold(name string) {
 		name = "New"
 	}
 	p.mu.RLock()
-	name = uniqueName(name, thresholdNames(p.globalSettings.GlobalThresholds))
+	name = UniqueName(name, thresholdNames(p.globalSettings.GlobalThresholds))
 	p.mu.RUnlock()
 	newThreshold := Threshold{
 		ID:              fmt.Sprintf("gthreshold_%d", time.Now().UnixNano()),

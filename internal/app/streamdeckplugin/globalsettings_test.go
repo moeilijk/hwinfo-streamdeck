@@ -167,7 +167,7 @@ func receiveGlobalSettings(p *Plugin, raw string) {
 
 func assertCompleteSettings(t *testing.T, gs globalSettings, wantPresets string) {
 	t.Helper()
-	assertProductSettingsComplete(t, gs)
+	assertProductSettingsComplete(t, gs.Product)
 	if len(gs.FavoriteReadings) != 1 || gs.FavoriteReadings[0].ID != "f1" {
 		t.Errorf("favorites = %+v, want f1", gs.FavoriteReadings)
 	}

@@ -31,7 +31,7 @@ func (b *testBackend) Sources(timeout time.Duration) ([]hwsensorsservice.Source,
 	if err != nil {
 		return nil, err
 	}
-	return withTimeout(timeout, "sources", hw.Sources)
+	return WithTimeout(timeout, "sources", hw.Sources)
 }
 
 func (b *testBackend) Sensors(timeout time.Duration) ([]hwsensorsservice.Sensor, error) {
@@ -39,7 +39,7 @@ func (b *testBackend) Sensors(timeout time.Duration) ([]hwsensorsservice.Sensor,
 	if err != nil {
 		return nil, err
 	}
-	return withTimeout(timeout, "sensors", hw.Sensors)
+	return WithTimeout(timeout, "sensors", hw.Sensors)
 }
 
 func (b *testBackend) Readings(uid string, timeout time.Duration) ([]hwsensorsservice.Reading, error) {
@@ -47,7 +47,7 @@ func (b *testBackend) Readings(uid string, timeout time.Duration) ([]hwsensorsse
 	if err != nil {
 		return nil, err
 	}
-	return withTimeout(timeout, "readings", func() ([]hwsensorsservice.Reading, error) {
+	return WithTimeout(timeout, "readings", func() ([]hwsensorsservice.Reading, error) {
 		return hw.ReadingsForSensorID(uid)
 	})
 }

@@ -9,7 +9,7 @@ import "log"
 // sensorUIDsInUse lists the sensor UID of every reading a tile on the deck
 // shows: reading tiles, the slots of composite and derived tiles, and the
 // pages of dials.
-func (p *Plugin) sensorUIDsInUse() []string {
+func (p *Plugin) SensorUIDsInUse() []string {
 	var uids []string
 	add := func(uid string) {
 		if uid != "" {
@@ -52,7 +52,7 @@ func (p *Plugin) sensorUIDsInUse() []string {
 //
 // A favorite's id is built from its UID, so it follows; a favorite that then
 // exists twice is kept once.
-func (p *Plugin) rewriteSensorUIDs(rewrite func(uid string) (string, bool)) {
+func (p *Plugin) RewriteSensorUIDs(rewrite func(uid string) (string, bool)) {
 	type stored struct {
 		ctx      string
 		settings any
@@ -149,7 +149,7 @@ func (p *Plugin) rewriteFavoriteUIDs(rewrite func(uid string) (string, bool)) bo
 	for _, fav := range favs {
 		if uid, ok := rewrite(fav.SensorUID); ok {
 			fav.SensorUID = uid
-			fav.ID = favoriteID(uid, fav.ReadingID)
+			fav.ID = FavoriteID(uid, fav.ReadingID)
 			changed = true
 		}
 		if seen[fav.ID] {

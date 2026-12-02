@@ -172,7 +172,7 @@ func (p *Plugin) buildCatalog(sensors []hwsensorsservice.Sensor, source string) 
 	return catalog
 }
 
-func favoriteID(sensorUID string, readingID int32) string {
+func FavoriteID(sensorUID string, readingID int32) string {
 	return fmt.Sprintf("%s|%d", sensorUID, readingID)
 }
 
@@ -188,7 +188,7 @@ func findSensorName(sensors []hwsensorsservice.Sensor, sensorID string) string {
 func favoriteFromSelection(sensorName string, settings *actionSettings, reading hwsensorsservice.Reading) favoriteReading {
 	category := sensorCategory(settings.SensorUID, sensorName)
 	return favoriteReading{
-		ID:           favoriteID(settings.SensorUID, settings.ReadingID),
+		ID:           FavoriteID(settings.SensorUID, settings.ReadingID),
 		SensorUID:    settings.SensorUID,
 		SensorName:   sensorName,
 		ReadingID:    settings.ReadingID,

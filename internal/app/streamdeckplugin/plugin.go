@@ -2,6 +2,7 @@ package streamdeckplugin
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -29,7 +30,7 @@ type Plugin struct {
 	scaleResetAfter map[string]uint64
 	mu              sync.RWMutex // protects maps and cached state below
 
-	backend     sourceBackend // the sensor sources (the source_backend file of the product)
+	backend     SourceBackend // the sensor sources (the source_backend file of the product)
 	sourceCache sourceCache   // the source list, cached for pollTimeCacheTTL
 	sd          *streamdeck.StreamDeck
 	am          *actionManager
@@ -96,6 +97,9 @@ func pollTimeCacheTTLForInterval(interval time.Duration) time.Duration {
 
 // NewPlugin creates an instance and initializes the plugin
 func NewPlugin(port, uuid, event, info string) (*Plugin, error) {
+	if product == nil {
+		return nil, errors.New("no product: call Use before NewPlugin")
+	}
 	p := &Plugin{
 		am:                newActionManager(defaultPollInterval),
 		graphs:            make(map[string]*graph.Graph),
