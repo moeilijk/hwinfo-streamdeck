@@ -50,12 +50,28 @@ async function waitForDeckBridge(timeoutMs = 15000) {
 // The plugin answers that message, and no other, with the state of the tile.
 // The Settings inspector announces itself with settingsConnected, the others
 // with propertyInspectorConnected.
+// DeckBridge keeps one inspector per tile and drops that entry when a socket
+// for the tile closes. When the close of the previous inspector lands after
+// this one registered, this one is no longer known and the plugin's answer has
+// nowhere to go. An inspector that hears nothing therefore registers and
+// announces itself again.
+const REANNOUNCE_MS = 1500;
+
 function registerInspector(ws, context, action) {
-  ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: context }));
-  const payload = action === PRODUCT.action('settings')
-    ? { settingsConnected: true }
-    : { property_inspector: 'propertyInspectorConnected' };
-  ws.send(JSON.stringify({ event: 'sendToPlugin', action, context, payload }));
+  const announce = () => {
+    ws.send(JSON.stringify({ event: 'registerPropertyInspector', uuid: context }));
+    const payload = action === PRODUCT.action('settings')
+      ? { settingsConnected: true }
+      : { property_inspector: 'propertyInspectorConnected' };
+    ws.send(JSON.stringify({ event: 'sendToPlugin', action, context, payload }));
+  };
+  announce();
+  const again = setInterval(() => {
+    if (ws.readyState === WebSocket.OPEN) announce();
+  }, REANNOUNCE_MS);
+  const stop = () => clearInterval(again);
+  ws.once('message', stop);
+  ws.once('close', stop);
 }
 
 // connectPI opens a PI WebSocket connection and resolves on the first meaningful payload.
