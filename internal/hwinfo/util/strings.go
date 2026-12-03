@@ -2,6 +2,7 @@ package util
 
 import (
 	"bytes"
+	"strings"
 	"unicode/utf8"
 
 	"golang.org/x/text/encoding/charmap"
@@ -39,6 +40,24 @@ func PickUTF(utf []byte, legacy string) string {
 		return s
 	}
 	return legacy
+}
+
+// SensorName picks the name to show for a sensor from its user name and its
+// original name. The user name wins, as it is the one the user can change in
+// HWiNFO. Two cases fall back to the original name: shared memory from before
+// HWiNFO v7.33 has no UTF-8 user name, and for the sensors of a remote machine
+// HWiNFO writes only the machine prefix ("[name] ") as the user name, while
+// the original name carries the prefix and the sensor name.
+func SensorName(user, orig string) string {
+	if user == "" {
+		return orig
+	}
+	prefix := strings.TrimSpace(user)
+	if strings.HasPrefix(prefix, "[") && strings.HasSuffix(prefix, "]") &&
+		len(orig) > len(user) && strings.HasPrefix(orig, user) {
+		return orig
+	}
+	return user
 }
 
 var isodecoder = charmap.ISO8859_1.NewDecoder()

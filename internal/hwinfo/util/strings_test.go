@@ -50,3 +50,19 @@ func TestCString(t *testing.T) {
 		t.Errorf("CString without NUL = %q, want abc", got)
 	}
 }
+
+func TestSensorName(t *testing.T) {
+	for _, c := range []struct{ name, user, orig, want string }{
+		{"user name wins", "My CPU", "CPU [#0]: AMD Ryzen 7 9800X3D", "My CPU"},
+		{"no user name before v7.33", "", "CPU [#0]: AMD Ryzen 7 9800X3D", "CPU [#0]: AMD Ryzen 7 9800X3D"},
+		// As HWiNFO 8 writes the sensors of a remote machine.
+		{"remote prefix only", "[view-localhost] ", "[view-localhost] CPU [#0]: AMD Ryzen 7 9800X3D", "[view-localhost] CPU [#0]: AMD Ryzen 7 9800X3D"},
+		{"renamed remote sensor", "[view-localhost] My CPU", "[view-localhost] CPU [#0]: AMD Ryzen 7 9800X3D", "[view-localhost] My CPU"},
+		{"bracketed user name that is not a prefix", "[spare] ", "Drive: TOSHIBA", "[spare] "},
+		{"user name equal to the original", "[a] ", "[a] ", "[a] "},
+	} {
+		if got := SensorName(c.user, c.orig); got != c.want {
+			t.Errorf("%s: SensorName(%q, %q) = %q, want %q", c.name, c.user, c.orig, got, c.want)
+		}
+	}
+}

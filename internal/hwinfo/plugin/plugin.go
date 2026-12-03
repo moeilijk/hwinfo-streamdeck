@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo"
+	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo/util"
 	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
@@ -122,12 +123,9 @@ func (s sensor) SourceID() string {
 }
 
 func (s sensor) Name() string {
-	// Prefer the v2 UTF-8 user name; fall back to the original English
-	// name for HWiNFO versions before v7.33 (unchanged legacy behavior).
-	if n := s.UTFNameUser(); n != "" {
-		return n
-	}
-	return s.NameOrig()
+	// The v2 UTF-8 user name, or the original English name where that one
+	// is missing or holds no sensor name (util.SensorName).
+	return util.SensorName(s.UTFNameUser(), s.NameOrig())
 }
 
 type reading struct {
