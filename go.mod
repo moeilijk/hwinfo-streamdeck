@@ -6,7 +6,7 @@ toolchain go1.26.11
 
 require (
 	github.com/hashicorp/go-plugin v1.8.0
-	github.com/moeilijk/streamdeck-core v0.2.1-0.20261202210353-6d44eca26b2a
+	github.com/moeilijk/streamdeck-core v0.2.1-0.20261203095636-c625e1d75723
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
 )
@@ -23,7 +23,7 @@ require (
 	github.com/oklog/run v1.1.0 // indirect
 	github.com/shayne/go-winpeg v0.0.0-20200807055429-803ae16a07c6 // indirect
 	golang.org/x/image v0.48.0 // indirect
-	golang.org/x/net v0.61.0 // indirect
+	golang.org/x/net v0.62.0 // indirect
 	google.golang.org/genproto v0.0.0-20230410155749-daa745c078e1 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect

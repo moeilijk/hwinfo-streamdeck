@@ -64,6 +64,13 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # verify-release.sh is one of the scripts shared with the other plugins;
+      # they come from the module streamdeck-core.
+      - name: Shared files from streamdeck-core
+        run: make core-assets
       - name: Rebuild from the tag and compare with release-hashes.txt
         run: |
           status=0

@@ -92,12 +92,12 @@ release: core-assets verify
 
 # Builds both binaries from two clones of HEAD in different directories and
 # fails when they differ (#126).
-reproducible:
+reproducible: core-assets
 	bash scripts/check-reproducible.sh
 
 # Rebuilds a published release from its tag in the pinned environment and
 # compares the binaries with release-hashes.txt: make verify-release TAG=v3.2.0
-verify-release:
+verify-release: core-assets
 	bash scripts/verify-release.sh $(TAG)
 
 # Antivirus check of the packed artifact (issue #116): the Microsoft Defender
