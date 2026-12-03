@@ -51,5 +51,10 @@ while IFS= read -r dest; do
     n=$((n + 1))
   fi
   chmod u+w "$dest"
+  # A Go module carries no file modes: a script arrives without its execute
+  # bit, and some scripts start another one by its path.
+  if [[ "$(head -c 2 "$dest" | tr -d '\0')" == "#!" ]]; then
+    chmod +x "$dest"
+  fi
 done <<< "$list"
 echo "core-assets: $(echo "$list" | wc -l) files from $core, $n updated"
