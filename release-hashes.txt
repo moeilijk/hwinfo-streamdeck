@@ -9,5 +9,5 @@ f689f9038648822ec16c5f37a550dbf2cf2a71f09dbf697732158dbce62535a3  v3.1.1/hwinfo.
 9c9fd9e8e9348512421b56dd92a713e7d32dafcab1ab6d0d45981503d7c321df  v3.1.1/hwinfo-bridge.exe  built:v3.1.1
 977263fd220d1130a4b19e2591b8f233a3b65f694cb8c31e4a1750c58d2ee240  v3.1.4/hwinfo.exe  built:v3.1.4
 9c4f35a8ffb77edaab58f2087cf86bf22901f4068be9aefe59e93e3719ae7bf8  v3.1.4/hwinfo-bridge.exe  built:v3.1.4
-e30dde72726f5f0acb2b06bfb9695bfbdfa4a6661fae1d98ef92499e8f7ba30d  v3.2.0/hwinfo.exe  built:v3.2.0
-991a6c1c21ceb63944a2cb28ffa31d2ee5107d207031a70a7fa9930e26b03272  v3.2.0/hwinfo-bridge.exe  built:v3.2.0
+a8ab6ba53a36ac82d6e9f2362959c7d54cecb22b9ff6d9e3ce693e2e3624f6f7  v3.2.0/hwinfo.exe  built:v3.2.0
+042243b633645739929cc59ac005461781d779a802376c8e565e8c12b8cbf00d  v3.2.0/hwinfo-bridge.exe  built:v3.2.0
