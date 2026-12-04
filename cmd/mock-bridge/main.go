@@ -40,18 +40,19 @@ type mockReading struct {
 }
 
 type mockSensor struct {
-	id   string
-	name string
+	id       string
+	name     string
+	category string
 }
 
 var sensors = []mockSensor{
-	{id: "/mockcpu/0", name: "Mock CPU"},
-	{id: "/mockgpu/0", name: "Mock GPU"},
-	{id: "/mocksys/0", name: "Mock System"},
+	{id: "/mockcpu/0", name: "Mock CPU", category: hwsensorsservice.CategoryCPU},
+	{id: "/mockgpu/0", name: "Mock GPU", category: hwsensorsservice.CategoryGPU},
+	{id: "/mocksys/0", name: "Mock System", category: hwsensorsservice.CategoryOther},
 	// Two sensors of one category that carry the same reading: the dial bulk
 	// suites need a reading that exists on more than one sensor.
-	{id: "/mocknvme/0", name: "Mock NVMe 0"},
-	{id: "/mocknvme/1", name: "Mock NVMe 1"},
+	{id: "/mocknvme/0", name: "Mock NVMe 0", category: hwsensorsservice.CategoryDisk},
+	{id: "/mocknvme/1", name: "Mock NVMe 1", category: hwsensorsservice.CategoryDisk},
 }
 
 // The mock remote source mirrors HWiNFO's remote shared-memory mappings:
@@ -60,8 +61,8 @@ var sensors = []mockSensor{
 const mockRemoteSourceID = "remote0"
 
 var remoteSensors = []mockSensor{
-	{id: "/remotecpu/0", name: "Remote CPU"},
-	{id: "/remotesys/0", name: "Remote System"},
+	{id: "/remotecpu/0", name: "Remote CPU", category: hwsensorsservice.CategoryCPU},
+	{id: "/remotesys/0", name: "Remote System", category: hwsensorsservice.CategoryOther},
 }
 
 type remoteSourceState struct {
@@ -153,11 +154,13 @@ type sensor struct {
 	id       string
 	name     string
 	sourceID string
+	category string
 }
 
 func (s sensor) ID() string       { return s.id }
 func (s sensor) Name() string     { return s.name }
 func (s sensor) SourceID() string { return s.sourceID }
+func (s sensor) Category() string { return s.category }
 
 type source struct {
 	id        string
@@ -226,7 +229,7 @@ func (service) Sensors() ([]hwsensorsservice.Sensor, error) {
 	defer mu.RUnlock()
 	out := make([]hwsensorsservice.Sensor, 0, len(sensors)+len(remoteSensors))
 	for _, s := range sensors {
-		out = append(out, sensor{id: s.id, name: s.name, sourceID: hwsensorsservice.LocalSourceID})
+		out = append(out, sensor{id: s.id, name: s.name, sourceID: hwsensorsservice.LocalSourceID, category: s.category})
 	}
 	if remoteSource.present {
 		for _, s := range remoteSensors {
@@ -234,6 +237,7 @@ func (service) Sensors() ([]hwsensorsservice.Sensor, error) {
 				id:       hwsensorsservice.ComposeSensorUID(mockRemoteSourceID, s.id),
 				name:     s.name,
 				sourceID: mockRemoteSourceID,
+				category: s.category,
 			})
 		}
 	}

@@ -57,8 +57,19 @@ func (p *Plugin) Sensors() ([]hwsensorsservice.Sensor, error) {
 			}
 			continue
 		}
+		// The mainboard sensors are recognised by the board name, which only
+		// the System sensor of the same source carries.
+		first := len(sensors)
+		board := ""
 		for s := range shmem.IterSensors() {
+			if b := util.BoardName(s.NameOrig()); b != "" && board == "" {
+				board = b
+			}
 			sensors = append(sensors, &sensor{Sensor: s, sourceID: id})
+		}
+		for _, s := range sensors[first:] {
+			s := s.(*sensor)
+			s.category = util.SensorCategory(s.NameOrig(), board)
 		}
 	}
 	if sensors == nil && firstErr != nil {
@@ -112,6 +123,7 @@ func (s source) PollPeriod() time.Duration {
 type sensor struct {
 	hwinfo.Sensor
 	sourceID string
+	category string
 }
 
 func (s sensor) ID() string {
@@ -120,6 +132,10 @@ func (s sensor) ID() string {
 
 func (s sensor) SourceID() string {
 	return s.sourceID
+}
+
+func (s sensor) Category() string {
+	return s.category
 }
 
 func (s sensor) Name() string {
