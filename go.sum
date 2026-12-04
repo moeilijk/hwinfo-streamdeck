@@ -30,8 +30,8 @@ github.com/mattn/go-isatty v0.0.14/go.mod h1:7GGIvUiUoEMVVmxf/4nioHXj79iQHKdU27k
 github.com/mattn/go-isatty v0.0.16/go.mod h1:kYGgaQfpe5nmfYZH+SKPsOc2e4SrIfOl2e/yFXSvRLM=
 github.com/mattn/go-isatty v0.0.17 h1:BTarxUcIeDqL27Mc+vyvdWYSL28zpIhv3RoTdsLMPng=
 github.com/mattn/go-isatty v0.0.17/go.mod h1:kYGgaQfpe5nmfYZH+SKPsOc2e4SrIfOl2e/yFXSvRLM=
-github.com/moeilijk/streamdeck-core v0.3.4 h1:4MMJ+uDZWJ2MWM974ERezMrdA4R1gfV0WDYa/XQZLMw=
-github.com/moeilijk/streamdeck-core v0.3.4/go.mod h1:3Yr+iyHwkjVdpNW0xkafCTRtKl7TPavrFsE6t1SQF+g=
+github.com/moeilijk/streamdeck-core v0.4.2 h1:CYgonuYSUl9Zn7FgfcchKoc898C+pqfqJT6P0xsb29o=
+github.com/moeilijk/streamdeck-core v0.4.2/go.mod h1:3Yr+iyHwkjVdpNW0xkafCTRtKl7TPavrFsE6t1SQF+g=
 github.com/oklog/run v1.1.0 h1:GEenZ1cK0+q0+wsJew9qUg/DyD8k3JzYsZAi5gYi2mA=
 github.com/oklog/run v1.1.0/go.mod h1:sVPdnTZT1zYwAJeCMu2Th4T21pA3FPOQRfWjQlk7DVU=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=

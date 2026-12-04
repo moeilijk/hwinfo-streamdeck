@@ -78,7 +78,7 @@ product_harness_after_stop() {
 
 # ── run-integration-tests.sh ────────────────────────────────────────────────
 PRODUCT_TESTS_PROCESSES=("${PRODUCT_HARNESS_PROCESSES[@]}")
-PRODUCT_INTEGRATION_TESTS=(tests/integration/test-remote-sources.js)
+PRODUCT_INTEGRATION_TESTS=(tests/integration/test-remote-sources.js tests/integration/test-source-error-screen.js)
 
 # The key layout of the tests (keys 0..70) needs the 32-key XL device of the
 # emulator; DeckBridge picks its primary device from this variable.
