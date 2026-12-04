@@ -101,6 +101,19 @@ async function configureTile(wsPort, ctx, sensorUid, readingLabel) {
   return reading;
 }
 
+// connectCatalog returns the catalog the plugin sends an inspector when it
+// connects. connectPI has already sent the connect message, so the catalog is
+// either buffered on the socket or still on its way.
+function connectCatalog(ws) {
+  const buffered = (ws.piPayloads || []).find(pl => pl.catalog);
+  if (buffered) return Promise.resolve(buffered.catalog);
+  return waitForMessage(ws, msg => {
+    if (msg.event !== 'sendToPropertyInspector') return undefined;
+    const pl = msg.payload || {};
+    if (pl.catalog) return pl.catalog;
+  });
+}
+
 async function run() {
   console.log('── remote source tests ──');
 
@@ -134,13 +147,7 @@ async function run() {
     const remoteSensor = (payload.sensors || []).find(s => s.uid === 'remote0::/remotecpu/0');
     if (remoteSensor && remoteSensor.source === 'remote0') pass('test 2a — remote sensor listed with source id');
     else fail('test 2a — remote sensor missing or without source id');
-    const catalogP = waitForMessage(ws, msg => {
-      if (msg.event !== 'sendToPropertyInspector') return undefined;
-      const pl = msg.payload || {};
-      if (pl.catalog) return pl.catalog;
-    });
-    sendToPlugin(ws, ctxRemote, READING_ACTION, { sdpi_collection: { key: 'propertyInspectorConnected', value: 'property_inspector' } });
-    const catalog = await catalogP;
+    const catalog = await connectCatalog(ws);
     const names = (catalog.sources || []).map(s => s.name);
     if (names.includes('Local') && names.includes('Remote 1')) pass('test 2b — catalog lists Local and Remote 1');
     else fail(`test 2b — catalog sources: ${JSON.stringify(names)}`);
@@ -201,16 +208,14 @@ async function run() {
       const i = String(r.sensorUid).indexOf('::');
       return i >= 0 ? r.sensorUid.slice(0, i) : '';
     }))];
-    let catalogP = nextCatalog();
-    sendToPlugin(ws, ctxRemote, READING_ACTION, { sdpi_collection: { key: 'propertyInspectorConnected', value: 'property_inspector' } });
-    const own = await catalogP;
+    const own = await connectCatalog(ws);
     const ownSources = sourcesOf(own);
     if (own.source === 'remote0' && ownSources.length === 1 && ownSources[0] === 'remote0') pass('test 6a — catalog of a remote tile carries the readings of its source only');
     else fail(`test 6a — catalog source ${JSON.stringify(own.source)}, readings of ${JSON.stringify(ownSources)}`);
     const uids = (own.sensors || []).map(s => s.uid);
     if (uids.includes('/mockcpu/0') && uids.includes('remote0::/remotecpu/0')) pass('test 6b — catalog still lists the sensors of every source');
     else fail('test 6b — sensors of a source are missing from the catalog');
-    catalogP = nextCatalog();
+    const catalogP = nextCatalog();
     sendToPlugin(ws, ctxRemote, READING_ACTION, { requestCatalogSource: '' });
     const local = await catalogP;
     const localSources = sourcesOf(local);
