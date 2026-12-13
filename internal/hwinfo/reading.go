@@ -13,34 +13,6 @@ import (
 	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo/util"
 )
 
-// ReadingType enum of value/unit type for reading
-type ReadingType int
-
-const (
-	// ReadingTypeNone no type
-	ReadingTypeNone ReadingType = iota
-	// ReadingTypeTemp temperature in celsius
-	ReadingTypeTemp
-	// ReadingTypeVolt voltage
-	ReadingTypeVolt
-	// ReadingTypeFan RPM
-	ReadingTypeFan
-	// ReadingTypeCurrent amps
-	ReadingTypeCurrent
-	// ReadingTypePower watts
-	ReadingTypePower
-	// ReadingTypeClock Mhz
-	ReadingTypeClock
-	// ReadingTypeUsage e.g. MBs
-	ReadingTypeUsage
-	// ReadingTypeOther other
-	ReadingTypeOther
-)
-
-func (t ReadingType) String() string {
-	return [...]string{"None", "Temp", "Volt", "Fan", "Current", "Power", "Clock", "Usage", "Other"}[t]
-}
-
 // Reading element (e.g. usage, power, mhz...)
 type Reading struct {
 	cr C.PHWiNFO_SENSORS_READING_ELEMENT

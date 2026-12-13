@@ -1,3 +1,6 @@
+# A go.work of whoever builds plays no part: go.mod says what is built.
+export GOWORK=off
+
 GOCMD=go
 # Release binaries must not depend on where or from which commit they are
 # built (#126): -trimpath drops the absolute source paths, -buildvcs=false
@@ -19,7 +22,7 @@ PROTOS=$(wildcard ./*/**/**/*.proto)
 PROTOPB=$(PROTOS:.proto=.pb.go)
 
 # The plugin ships hwinfo.exe + hwinfo-bridge.exe; Windows only.
-plugin:
+plugin: core-assets
 	$(GOTARGETENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo.exe ./cmd/hwinfo_streamdeck_plugin
 	$(GOTARGETENV) $(CGOWINENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo-bridge.exe ./cmd/hwinfo-bridge
 	-@install-plugin.bat
@@ -39,13 +42,14 @@ $(PROTOPB): $(PROTOS)
 # 	@xcopy com.moeilijk.hwinfo.sdPlugin $(APPDATA)\\Elgato\\StreamDeck\\Plugins\\com.moeilijk.hwinfo.sdPlugin\\ /E /Q /Y
 # 	@start-streamdeck.bat
 
-debug:
+debug: core-assets
 	$(GOTARGETENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo.exe ./cmd/hwinfo_debugger
 	-@install-plugin.bat
 # @xcopy com.moeilijk.hwinfo.sdPlugin $(APPDATA)\\Elgato\\StreamDeck\\Plugins\\com.moeilijk.hwinfo.sdPlugin\\ /E /Q /Y
 
-# The files shared with the other plugins come from the module streamdeck-core
-# (scripts/core-assets.sh). Everything that tests, packs or deploys needs them.
+# scripts/core-assets.sh fetches the newest tag of streamdeck-core and puts the
+# files shared with the other plugins in place. Everything that builds, tests,
+# packs or deploys starts with it.
 core-assets:
 	bash scripts/core-assets.sh
 
@@ -57,6 +61,7 @@ verify: core-assets
 	$(GOTARGETENV) $(CGOWINENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo-bridge.exe ./cmd/hwinfo-bridge
 	$(GOCMD) test $$($(GOCMD) list ./... 2>/dev/null | grep -v 'cmd/hwinfo_streamdeck_plugin\|cmd/hwinfo_debugger')
 	bash scripts/verify-settings-pi.sh
+	bash scripts/test-core-assets.sh
 	python3 scripts/test-manifest-action-names.py
 	bash scripts/test-av-check-files.sh
 	node scripts/test-av-online-check.js

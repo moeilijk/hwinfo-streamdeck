@@ -6,7 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/hashicorp/go-plugin v1.8.0
-	github.com/moeilijk/streamdeck-core v0.5.2
+	github.com/moeilijk/streamdeck-core v0.6.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.44.0
 )

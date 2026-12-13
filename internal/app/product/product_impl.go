@@ -3,6 +3,7 @@ package product
 import (
 	"encoding/json"
 
+	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo"
 	core "github.com/moeilijk/streamdeck-core/plugin"
 	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
@@ -16,11 +17,16 @@ type hwinfoProduct struct{}
 func New() core.Product { return hwinfoProduct{} }
 
 func (hwinfoProduct) Info() core.ProductInfo {
+	readingTypes := make([]core.ReadingType, 0, len(hwinfo.ReadingTypes))
+	for _, t := range hwinfo.ReadingTypes {
+		readingTypes = append(readingTypes, core.ReadingType{Name: t.Name, Label: t.Label})
+	}
 	return core.ProductInfo{
-		ID:    productID,
-		Name:  productName,
-		Short: productShort,
-		Bin:   productBin,
+		ID:           productID,
+		Name:         productName,
+		Short:        productShort,
+		Bin:          productBin,
+		ReadingTypes: readingTypes,
 	}
 }
 

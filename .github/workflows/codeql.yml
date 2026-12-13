@@ -46,6 +46,10 @@ jobs:
       with:
         go-version-file: go.mod
 
+    - name: Fetch the newest streamdeck-core
+      if: matrix.language == 'go'
+      run: make core-assets
+
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4.39.5
       with:

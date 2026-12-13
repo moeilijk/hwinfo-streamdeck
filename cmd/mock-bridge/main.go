@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-plugin"
+	"github.com/moeilijk/hwinfo-streamdeck/internal/hwinfo"
 	hwsensorsservice "github.com/moeilijk/streamdeck-core/service"
 )
 
@@ -119,15 +120,6 @@ func readingID(sensorID, path string) int32 {
 	return int32(h.Sum32() & 0x7fffffff)
 }
 
-func typeIndex(typ string) int32 {
-	for i, name := range []string{"None", "Temp", "Volt", "Fan", "Current", "Power", "Clock", "Usage", "Other"} {
-		if name == typ {
-			return int32(i)
-		}
-	}
-	return 8 // Other
-}
-
 // reading adapts a snapshot of a mockReading to hwsensorsservice.Reading.
 type reading struct {
 	id    int32
@@ -140,7 +132,7 @@ type reading struct {
 }
 
 func (r reading) ID() int32                { return r.id }
-func (r reading) TypeI() int32             { return typeIndex(r.typ) }
+func (r reading) TypeName() string         { return hwinfo.ReadingTypeNameOf(r.typ) }
 func (r reading) Type() string             { return r.typ }
 func (r reading) Label() string            { return r.label }
 func (r reading) Unit() string             { return r.unit }

@@ -161,8 +161,9 @@ func (r reading) Type() string {
 	return r.Reading.Type().String()
 }
 
-func (r reading) TypeI() int32 {
-	return int32(r.Reading.Type())
+// TypeName is the name a Global Threshold compares with (hwinfo.ReadingTypes).
+func (r reading) TypeName() string {
+	return r.Reading.Type().TypeName()
 }
 
 func (r reading) ValueNormalized() float64 {
