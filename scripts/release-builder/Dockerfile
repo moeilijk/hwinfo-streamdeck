@@ -16,8 +16,8 @@ ARG SNAPSHOT=20261120T000000Z
 ARG GCC_MINGW_VERSION=13.2.0-6ubuntu1+26.1
 ARG BINUTILS_MINGW_VERSION=2.41.90.20240122-1ubuntu1+11.4
 ARG MINGW_W64_DEV_VERSION=11.0.1-3build1
-ARG GO_VERSION=1.26.11
-ARG GO_SHA256=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_VERSION=1.26.12
+ARG GO_SHA256=625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f
 
 # The base image has no CA certificates yet, so apt cannot verify the TLS
 # certificate of the snapshot server. That does not weaken the install: apt

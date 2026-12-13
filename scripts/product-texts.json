@@ -4,10 +4,12 @@
     "sensorsHeading": "Sensors"
   },
   "composite_pi.html": {
-    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>"
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>",
+    "sensorsHeading": "Sensors"
   },
   "derived_pi.html": {
-    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>"
+    "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>The plugin is unable to communicate with HWiNFO.</p><p>Make sure HWiNFO64 is running in <strong>Sensors-only</strong> mode with <strong>Shared Memory Support</strong> enabled under Settings.</p>",
+    "sensorsHeading": "Sensors"
   },
   "dial_pi.html": {
     "unavailableHtml": "<summary>Unable To Communicate With Sensor Source</summary><p>Make sure HWiNFO64 is running in Sensors-only mode with Shared Memory Support enabled.</p>",

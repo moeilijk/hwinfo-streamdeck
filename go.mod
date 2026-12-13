@@ -2,12 +2,12 @@ module github.com/moeilijk/hwinfo-streamdeck
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/hashicorp/go-plugin v1.8.0
-	github.com/moeilijk/streamdeck-core v0.4.2
-	golang.org/x/sys v0.50.0
+	github.com/moeilijk/streamdeck-core v0.5.2
+	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.44.0
 )
 
@@ -23,8 +23,8 @@ require (
 	github.com/oklog/run v1.1.0 // indirect
 	github.com/shayne/go-winpeg v0.0.0-20200807055429-803ae16a07c6 // indirect
 	golang.org/x/image v0.48.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
-	google.golang.org/genproto v0.0.0-20230410155749-daa745c078e1 // indirect
+	golang.org/x/net v0.64.0 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
