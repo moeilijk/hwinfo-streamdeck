@@ -102,7 +102,7 @@ No vendor offers an API for this; each has a form or an address. Report as the s
 4. Update `Version` in `com.moeilijk.hwinfo.sdPlugin/manifest.json` to `MAJOR.MINOR.PATCH.0`.
 5. Commit and push the release changes.
 6. Handle the GitHub issue or issues included in the committed scope.
-7. Run `make release`. It packs the artifact and runs the antivirus check on it; a detection stops the release.
+7. Run `make release`. It packs the artifact and runs the antivirus check on it; a detection stops the release. It keeps the Linux binaries of the test emulator out of the package and stops when one is in it (`scripts/verify-windows-package.py`).
 8. Create the GitHub release with tag `vMAJOR.MINOR.PATCH`, English release notes, and the artifact attached:
    - `com.moeilijk.hwinfo-MAJOR.MINOR.PATCH.streamDeckPlugin`
 9. Confirm that the issue state matches the published release scope.

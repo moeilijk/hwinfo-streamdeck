@@ -127,6 +127,7 @@ assets/
 /scripts/bump-manifest-version.ps1
 /scripts/bump-manifest-version.sh
 /scripts/check-reproducible.sh
+/scripts/clamav-scan.sh
 /scripts/deckbridge-lock.sh
 /scripts/defender-scan.sh
 /scripts/defender-scan/mpclient-win.c
@@ -186,8 +187,10 @@ assets/
 /scripts/test-source-filter-pi.js
 /scripts/test-tile-parity-pi.js
 /scripts/test-tile-structure-pi.js
+/scripts/test-verify-windows-package.sh
 /scripts/verify-release.sh
 /scripts/verify-settings-pi.sh
+/scripts/verify-windows-package.py
 /scripts/virustotal-file.js
 /scripts/with-deckbridge.sh
 /tests/integration/helpers.js

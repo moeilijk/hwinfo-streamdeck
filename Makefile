@@ -64,6 +64,7 @@ verify: core-assets
 	bash scripts/test-core-assets.sh
 	python3 scripts/test-manifest-action-names.py
 	bash scripts/test-av-check-files.sh
+	bash scripts/test-verify-windows-package.sh
 	node scripts/test-av-online-check.js
 	bash scripts/test-deckbridge-lock.sh
 	bash scripts/test-retry-on-vsock.sh
@@ -90,8 +91,9 @@ release: core-assets verify
 	-@rm -f build/com.moeilijk.hwinfo.streamDeckPlugin build/com.moeilijk.hwinfo-[0-9]*.streamDeckPlugin
 	@rm -f $(SDPLUGINDIR)/hwinfo $(SDPLUGINDIR)/mock-bridge
 	streamdeck pack com.moeilijk.hwinfo.sdPlugin --output build --force
-	@VER=$$(python3 scripts/manifest-version.py); \
+	@set -e; VER=$$(python3 scripts/manifest-version.py); \
 	mv build/com.moeilijk.hwinfo.streamDeckPlugin "build/com.moeilijk.hwinfo-$$VER.streamDeckPlugin"; \
+	python3 scripts/verify-windows-package.py "build/com.moeilijk.hwinfo-$$VER.streamDeckPlugin"; \
 	echo "artifact: build/com.moeilijk.hwinfo-$$VER.streamDeckPlugin"
 	$(MAKE) av-check
 
