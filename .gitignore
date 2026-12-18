@@ -171,6 +171,8 @@ assets/
 /scripts/test-dial-stacked-live-e2e.js
 /scripts/test-dial-tile-pages-live-e2e.js
 /scripts/test-fix-settings-title-alignment.sh
+/scripts/test-inspector-fonts-pi.js
+/scripts/test-inspector-opens-pi.js
 /scripts/test-manifest-action-names.py
 /scripts/test-product-texts-pi.js
 /scripts/test-profile-read.js

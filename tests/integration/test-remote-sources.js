@@ -21,6 +21,7 @@ const { mockSet, mockReset, mockSource, mockRemoteSource } = require('./product'
 const PRODUCT = require("../../scripts/product-env");
 
 const READING_ACTION = PRODUCT.action("reading");
+const DIAL_ACTION = PRODUCT.action("dial");
 const KEY_REMOTE = 9;
 const KEY_LOCAL = 10;
 const COMPOSITE_ACTION = PRODUCT.action("composite");
@@ -196,32 +197,42 @@ async function run() {
   else fail('test 5 — tile did not recover');
 
   // ── TEST 6: the catalog carries the readings of one source ──
+  // A Reading inspector reads the sensors and the sources of the catalog. The
+  // readings of a whole source are for the dial inspector, which lists them
+  // for its pages.
   console.log('\n[test 6] catalog per source');
   {
     const { ws } = await connectPI(wsPort, ctxRemote, READING_ACTION);
-    const nextCatalog = () => waitForMessage(ws, msg => {
-      if (msg.event !== 'sendToPropertyInspector') return undefined;
-      const pl = msg.payload || {};
-      if (pl.catalog) return pl.catalog;
-    });
+    const own = await connectCatalog(ws);
+    const uids = (own.sensors || []).map(s => s.uid);
+    if (own.source === 'remote0') pass('test 6a — catalog of a remote tile names its source');
+    else fail(`test 6a — catalog source ${JSON.stringify(own.source)}`);
+    if (uids.includes('/mockcpu/0') && uids.includes('remote0::/remotecpu/0')) pass('test 6b — catalog still lists the sensors of every source');
+    else fail('test 6b — sensors of a source are missing from the catalog');
+    ws.close();
+
     const sourcesOf = catalog => [...new Set((catalog.readings || []).map(r => {
       const i = String(r.sensorUid).indexOf('::');
       return i >= 0 ? r.sensorUid.slice(0, i) : '';
     }))];
-    const own = await connectCatalog(ws);
-    const ownSources = sourcesOf(own);
-    if (own.source === 'remote0' && ownSources.length === 1 && ownSources[0] === 'remote0') pass('test 6a — catalog of a remote tile carries the readings of its source only');
-    else fail(`test 6a — catalog source ${JSON.stringify(own.source)}, readings of ${JSON.stringify(ownSources)}`);
-    const uids = (own.sensors || []).map(s => s.uid);
-    if (uids.includes('/mockcpu/0') && uids.includes('remote0::/remotecpu/0')) pass('test 6b — catalog still lists the sensors of every source');
-    else fail('test 6b — sensors of a source are missing from the catalog');
-    const catalogP = nextCatalog();
-    sendToPlugin(ws, ctxRemote, READING_ACTION, { requestCatalogSource: '' });
-    const local = await catalogP;
-    const localSources = sourcesOf(local);
-    if (local.source === '' && localSources.length === 1 && localSources[0] === '') pass('test 6c — requestCatalogSource returns the readings of the local source');
-    else fail(`test 6c — catalog source ${JSON.stringify(local.source)}, readings of ${JSON.stringify(localSources)}`);
-    ws.close();
+    const state = await (await fetch(`http://127.0.0.1:${piPort}/api/state`)).json();
+    const dial = (state.slots || []).find(x => x && x.actionId === DIAL_ACTION);
+    if (!dial) throw new Error('no dial in the emulator');
+    const { ws: dws } = await connectPI(wsPort, dial.context, DIAL_ACTION);
+    const nextCatalog = () => waitForMessage(dws, msg => {
+      if (msg.event !== 'sendToPropertyInspector') return undefined;
+      const pl = msg.payload || {};
+      if (pl.catalog) return pl.catalog;
+    });
+    for (const [source, name] of [['remote0', 'the remote source'], ['', 'the local source']]) {
+      const catalogP = nextCatalog();
+      sendToPlugin(dws, dial.context, DIAL_ACTION, { requestCatalogSource: source });
+      const catalog = await catalogP;
+      const of = sourcesOf(catalog);
+      if (catalog.source === source && of.length === 1 && of[0] === source) pass(`test 6c — the catalog of the dial inspector carries the readings of ${name} only`);
+      else fail(`test 6c — dial catalog source ${JSON.stringify(catalog.source)}, readings of ${JSON.stringify(of)}`);
+    }
+    dws.close();
   }
 
   // ── TEST 7: "Tile source" moves the tile to another source ──

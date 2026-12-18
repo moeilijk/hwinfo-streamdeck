@@ -81,9 +81,11 @@ PRODUCT_TESTS_PROCESSES=("${PRODUCT_HARNESS_PROCESSES[@]}")
 PRODUCT_INTEGRATION_TESTS=(tests/integration/test-remote-sources.js tests/integration/test-source-error-screen.js)
 
 # The key layout of the tests (keys 0..70) needs the 32-key XL device of the
-# emulator; DeckBridge picks its primary device from this variable.
+# emulator; DeckBridge picks its primary device from the first name in this
+# variable. The Stream Deck + next to it carries the dial whose inspector the
+# catalog tests read.
 product_tests_setup() {
-  export DECKBRIDGE_DEVICE_PROFILE=streamdeck-xl
+  export DECKBRIDGE_DEVICE_PROFILE=streamdeck-xl,streamdeck-plus
 }
 
 # product_tests_after_deploy <repository root>
