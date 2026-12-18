@@ -6,7 +6,7 @@ Show live [HWiNFO64](https://www.hwinfo.com) sensor readings (temperatures, load
 
 ![alt text](images/demo.gif "HWiNFO64 Stream Deck Plugin Demo")
 
-**Requirements:** Windows 10 or later, [HWiNFO64](https://www.hwinfo.com), Stream Deck software 6.9 or later. The Dial Carousel action requires a Stream Deck+.
+**Requirements:** Windows 10 or later, [HWiNFO64](https://www.hwinfo.com), Stream Deck software 7.1 or later. The Dial Carousel action requires a Stream Deck+.
 
 This plugin reads HWiNFO exclusively. For Libre Hardware Monitor, remote machines, or Linux, use the [lhm-streamdeck](https://github.com/moeilijk/lhm-streamdeck) sister plugin instead.
 
