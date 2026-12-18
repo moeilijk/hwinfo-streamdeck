@@ -27,15 +27,15 @@ All sensor pickers support search, category filtering, and favorites shared acro
 
 ### Composite Dashboard
 
-The Composite Dashboard action shows 2–4 readings on one key, each in its own slot. The tile chooses the render mode (text, graph, or both), the number of slots, a per-tile update interval, and smoothing; each slot then picks its own sensor and reading and can override the label, colors, scale, number format, and render mode. Every slot also carries its own threshold list with the full feature set described below, affecting only that slot's area. Slot graphs are blended so overlapping areas stay readable, with the text drawn on top.
+The Composite Dashboard action shows 2–4 readings on one key, each in its own slot. Each slot picks its own sensor and reading and has the options of one reading: label, **Favorites**, **Display** (sizes, unit, colors, graph style, render mode and fill alpha), **Scale** (range, graph unit, format and divisor), and its own **Thresholds** and **Global Thresholds** with the full feature set described below. A slot threshold only affects the area of that slot, and its alert text is drawn under the value of the slot. Under **Whole Key** the tile sets what holds for the key as a whole: the number of slots, the render mode, line spacing, condensed font and text backdrop, the update interval, smoothing, the waiting and idle title, and the alert snooze. Slot graphs are blended so overlapping areas stay readable, with the text drawn on top.
 
 ### Derived Metric
 
-The Derived Metric action combines 2–8 readings into one computed value: sum, average, max, min, delta (always 2 readings), or pct. Slots are filled from the sensor list or from favorites, and an "All sensors" selector fills every slot with the same sensor at once; each slot can divide or normalize its value before the formula runs. Complete setups can be saved as named presets and reloaded on any Derived Metric tile.
+The Derived Metric action combines 2–8 readings into one computed value: sum, average, max, min, delta (always 2 readings), or pct. Slots are filled from the sensor list or from favorites, and an "All sensors" selector fills every slot with the same sensor at once. Each slot can divide or normalize its value before the formula runs, and has its own **Favorites**. Complete setups can be saved as named presets and reloaded on any Derived Metric tile. The computed value has the sections of a reading tile: **Display**, **Timing & Smoothing**, **Scale**, **Alert Snooze**, **Thresholds** and **Global Thresholds**.
 
 ### Dial Carousel (Stream Deck+)
 
-The Dial Carousel action turns one dial into a scrollable list of readings:
+The Dial Carousel action turns one dial into a scrollable list of tiles:
 
 - Rotate the dial to cycle through the pages; a "Reverse dial" option flips the direction.
 - Press the dial to switch between fullscreen and an overview of neighbouring pages, rendered as stacked strips or as carousel cards.
@@ -43,21 +43,24 @@ The Dial Carousel action turns one dial into a scrollable list of readings:
 
 Pages can be added one at a time, or in bulk: **Bulk Add** creates many pages from one rule (all readings on a sensor, a numbered set such as all CPU cores, or the same reading across matching sensors), with a live preview and a name template. Each page has the full set of reading-tile settings, including its own thresholds. A threshold can be marked **Bring to front**: when it triggers, its page automatically becomes the active one. The page indicator (dots or a count) and the separator drawn between adjacent dials are configurable.
 
-**Derived** adds a page that shows a formula over several readings instead of one reading. The list holds the presets saved in the Property Inspector of a **Derived Metric** tile. The page gets its own copy of the preset under the name of the preset, so changing or deleting the preset later leaves the page as it is. Scale, display, smoothing and thresholds work as on any other page. To change the formula or its readings, change the preset on a Derived Metric tile and add the page again.
+**Add tile** adds a page that is a tile of the chosen kind: a reading, a **Composite Dashboard**, a **Derived Metric** or a **Clock**. Select a page in the list and the Property Inspector of that tile opens below the list, with the sections it has on a key.
+
+**Derived** adds a Derived Metric page from a preset. The list holds the presets saved in the Property Inspector of a **Derived Metric** tile. The page gets its own copy of the preset under the name of the preset, so changing or deleting the preset later leaves the page as it is. The formula and its readings can be changed on the page itself.
 
 ### Clock tile
 
-The **Clock** action shows the local time of the computer with the weekday above it and the date below it. It needs no sensor source and keeps running while HWiNFO is stopped. Its Property Inspector has three settings:
+The **Clock** action shows the local time of the computer with the weekday above it and the date below it. It needs no sensor source and keeps running while HWiNFO is stopped. In its Property Inspector:
 
 - **Language** – the language of the weekday and the month. The list holds the languages the plugin's font can draw, 31 at the moment, each under its own name. A key shows English until a language is chosen.
 - **Time format** – `24 hour`, or `12 hour` with AM/PM next to the date.
 - **Colon** – `Slow fade` fades the colon out and in over eight seconds, `Static` keeps it lit.
+- **Display** – **Condensed font**, **Text backdrop**, **Text stroke**, and the colors of the background, the time and the date.
 
 ### Display options
 
 Every graph tile can render text only, graph only, or both. The graph can be confined to the bottom part of the tile, the line thickness is adjustable, and the title and value can be drawn with an outline stroke to stay readable on top of the graph. Each tile can override the global poll interval and smooth the displayed value (EMA); thresholds always evaluate the raw value, so smoothing never delays or masks alerts.
 
-The Sensor Reading tile has these further options:
+Every tile that shows a value has these further options. On a Composite Dashboard, the options of one value are set per slot:
 
 - **Graph style** – `Classic` is the filled graph the plugin has always drawn and stays the default. `Soft` draws a smoothed curve in the highlight colour with a fill in the foreground colour that fades toward the bottom. `Soft spectrum` draws the same curve over a fixed green, yellow and red gradient that the curve cuts off. The colours show the position within the graph range and say nothing about safe limits for the hardware. The soft styles smooth only the drawing (a five-sample filter, three pixels per reading, so a tile shows about 24 readings). The value on the tile and the alerts keep using the real readings.
 - **Unit** – where the unit of the reading goes. `Next to value` is the default (`1500 RPM` on one line). `Below value` draws the unit as its own element under the value, with its own **Unit size**, **Unit offset** and **Unit color**, so a large value can sit above a small unit. `Hidden` leaves the unit out. With a **Format** set, the format output is shown as typed, so leave the unit out of the format when the unit is below or hidden. While an alert shows its text, that text takes the place of the unit.
@@ -101,13 +104,13 @@ The Settings action provides plugin-wide configuration: the polling rate (250 ms
 
 ### Remote machine sensors
 
-When HWiNFO itself monitors remote machines (its remote sensor connection, HWiNFO v7.33 or later), those machines appear as extra sources in the plugin. A **Source** selector shows up in the sensor pickers as soon as more than one source is present; it filters the sensor list, and every action (keys and dials) can use remote readings exactly like local ones. The shared memory does not expose remote machine names, so sources are numbered (**Remote 1**, **Remote 2**, ...) in connection order. A tile whose remote source disconnects shows an unavailable state instead of freezing on its last value, and recovers automatically when the machine reconnects. Note that the free version of HWiNFO limits remote monitoring to 12 hours of continuous runtime, just like Shared Memory Support.
+When HWiNFO itself monitors remote machines (its remote sensor connection, HWiNFO v7.33 or later), those machines appear as extra sources in the plugin. As soon as more than one source is present, the Sensor Reading, Composite Dashboard, Derived Metric and Dial Carousel actions have a **Source** section in their Property Inspector. **Tile source** there moves the tile to another machine: every sensor on it becomes the same sensor on that machine. A Composite or Derived tile that reads more than one machine shows `Mixed`. **Source filter** chooses the machine whose sensors the Sensor list shows, and does not change the tile until you pick a sensor from that list. A source that cannot be reached has `(unavailable)` after its name. Every action that shows readings (keys and dials) can use remote readings exactly like local ones. The shared memory does not expose remote machine names, so sources are numbered (**Remote 1**, **Remote 2**, ...) in connection order. A tile whose remote source disconnects shows an unavailable state instead of freezing on its last value, and recovers automatically when the machine reconnects. Note that the free version of HWiNFO limits remote monitoring to 12 hours of continuous runtime, just like Shared Memory Support.
 
 Connecting a remote machine happens entirely in HWiNFO; there is nothing to configure in the plugin:
 
 1. On the remote machine, run HWiNFO with its Sensor Status window open (minimized is fine). Click the **Network** icon at the bottom of that window ("Manage Network Connections for Remote Monitoring") to open the **Remote Center**, enable **Server Role**, and allow the connection if Windows Firewall asks.
 2. On this machine, open the same Remote Center, find the remote machine with **Enumerate Network** (or enter its IP address), and click **Connect**.
-3. The remote sensors now appear in your local HWiNFO sensor list, and the **Source** selector appears in the plugin's sensor pickers.
+3. The remote sensors now appear in your local HWiNFO sensor list, and the **Source** section appears in the plugin's Property Inspectors.
 
 Remote monitoring is a HWiNFO feature; its official documentation is the "Remote Sensor Monitoring" chapter of `HWiNFO Manual.pdf`, found in the HWiNFO installation folder (typically `C:\Program Files\HWiNFO64`). HWiNFO publishes no separate online manual.
 
