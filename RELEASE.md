@@ -42,9 +42,21 @@ Short user-facing explanation.
 
 For Marketplace updates, write only the Windows-relevant delta since the currently published Marketplace version.
 
+A Marketplace version has rules that Elgato does not document. They were measured in December 2026:
+
+- Keep the Marketplace release notes under 1500 characters, line breaks included. The longest notes found on 24 published plugin pages were 1508 bytes.
+- Maker Console refuses a package whose manifest has `Software.MinimumVersion` below `7.1` ("Stream Deck 7.1 or higher is required"). `streamdeck validate` does not catch this, so check the manifest in the package before the upload.
+- Elgato reviews a submission before it is live. `marketplace-version.txt` changes when the listing shows the new version, not at the upload.
+
+The first release of a new major is `X.0.0`, also when an earlier number of the previous major was withdrawn: the number shows that the Marketplace gets something new.
+
 ### Marketplace status
 
-The moeilijk Marketplace listing "HWiNFO" is live (published 31 July 2026 at version 3.1.1). Look up its version on its product page (Version and "Last Updated" fields) and write the Marketplace changelog as the Windows-relevant delta since that version. The older "HWiNFO" listing on the Marketplace belongs to the exension maker account and is not ours: never write changelogs against it or propose releasing under its identity.
+The moeilijk Marketplace listing "HWiNFO" is live (published 31 July 2026 at version 3.1.1):
+
+`https://marketplace.elgato.com/product/hwinfo-ddc05aee-a12f-4d7a-a098-30f0119edd9c`
+
+Look up its version on that page (Version and "Last Updated" fields) and write the Marketplace changelog as the Windows-relevant delta since that version. The older "HWiNFO" listing on the Marketplace belongs to the exension maker account and is not ours: never write changelogs against it or propose releasing under its identity.
 
 ## Binaries
 
@@ -100,9 +112,9 @@ No vendor offers an API for this; each has a form or an address. Report as the s
 2. Propose and justify the next version.
 3. Wait for explicit approval of the version rationale.
 4. Update `Version` in `com.moeilijk.hwinfo.sdPlugin/manifest.json` to `MAJOR.MINOR.PATCH.0`.
-5. Commit and push the release changes.
-6. Handle the GitHub issue or issues included in the committed scope.
-7. Run `make release`. It packs the artifact and runs the antivirus check on it; a detection stops the release. It keeps the Linux binaries of the test emulator out of the package and stops when one is in it (`scripts/verify-windows-package.py`).
+5. Run `make release`. It decides which binaries ship, records their hashes in `release-hashes.txt`, packs the artifact and runs the antivirus check on it; a detection stops the release. It keeps the Linux binaries of the test emulator out of the package and stops when one is in it (`scripts/verify-windows-package.py`).
+6. Commit and push the release changes, `release-hashes.txt` included.
+7. Handle the GitHub issue or issues included in the committed scope.
 8. Create the GitHub release with tag `vMAJOR.MINOR.PATCH`, English release notes, and the artifact attached:
    - `com.moeilijk.hwinfo-MAJOR.MINOR.PATCH.streamDeckPlugin`
 9. Confirm that the issue state matches the published release scope.

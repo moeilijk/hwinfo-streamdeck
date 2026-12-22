@@ -10,9 +10,9 @@ Show live [HWiNFO64](https://www.hwinfo.com) sensor readings (temperatures, load
 
 This plugin reads HWiNFO exclusively. For Libre Hardware Monitor, remote machines, or Linux, use the [lhm-streamdeck](https://github.com/moeilijk/lhm-streamdeck) sister plugin instead.
 
-## v3.0
+## Coming from the original plugin (v2.0.5)
 
-The plugin core has been replaced with the actively developed engine from the [lhm-streamdeck](https://github.com/moeilijk/lhm-streamdeck) sister project. v3 also has a new plugin identity (`com.moeilijk.hwinfo`): tiles configured with the original v2.0.5 plugin are not carried over. Uninstall the old "HWiNFO" plugin and set up your tiles again.
+Since v3 the plugin shares its engine with the [lhm-streamdeck](https://github.com/moeilijk/lhm-streamdeck) sister project, in [streamdeck-core](https://github.com/moeilijk/streamdeck-core), and has a new plugin identity (`com.moeilijk.hwinfo`). Tiles configured with the original v2.0.5 plugin are not carried over. Uninstall the old "HWiNFO" plugin and set up your tiles again. Tiles from v3 keep working in later versions.
 
 ## Actions
 
@@ -41,7 +41,7 @@ The Dial Carousel action turns one dial into a scrollable list of tiles:
 - Press the dial to switch between fullscreen and an overview of neighbouring pages, rendered as stacked strips or as carousel cards.
 - Tap the touch strip to snooze an active alert or clear a sticky alarm, the same as pressing a key.
 
-Pages can be added one at a time, or in bulk: **Bulk Add** creates many pages from one rule (all readings on a sensor, a numbered set such as all CPU cores, or the same reading across matching sensors), with a live preview and a name template. Each page has the full set of reading-tile settings, including its own thresholds. A threshold can be marked **Bring to front**: when it triggers, its page automatically becomes the active one. The page indicator (dots or a count) and the separator drawn between adjacent dials are configurable.
+The dial starts in fullscreen or in the overview (**Default view**), and the overview shows up to three pages, or two for larger previews (**Overview pages**). Pages can be added one at a time, or in bulk: **Bulk Add** creates many pages from one rule (all readings on a sensor, a numbered set such as all CPU cores, or the same reading across matching sensors), with a live preview and a name template. Each page has the full set of reading-tile settings, including its own thresholds. A threshold can be marked **Bring to front**: when it triggers, its page automatically becomes the active one. The page indicator (dots or a count, with its colour and size, and whether it shows **In fullscreen**) and the separator drawn between adjacent dials (**Width** and colour) are configurable.
 
 **Add tile** adds a page that is a tile of the chosen kind: a reading, a **Composite Dashboard**, a **Derived Metric** or a **Clock**. Select a page in the list and the Property Inspector of that tile opens below the list, with the sections it has on a key.
 
@@ -138,9 +138,11 @@ Remote monitoring is a HWiNFO feature; its official documentation is the "Remote
 
 ## Install and Setup the Plugin
 
-1. Download the latest pre-compiled plugin
+1. Install the plugin from the [Elgato Marketplace](https://marketplace.elgato.com/product/hwinfo-ddc05aee-a12f-4d7a-a098-30f0119edd9c), or download the latest pre-compiled plugin
 
     [Plugin Releases](../../releases)
+
+    A new version is on GitHub first. The Marketplace follows once Elgato has reviewed it.
 
     > Upgrading from v2.0.5? First uninstall the old plugin: within the Stream Deck app choose "More Actions..." (bottom-right), locate "HWiNFO" and choose "Uninstall". v3 installs as a new plugin, so old tiles are not migrated and need to be configured again.
 
@@ -149,6 +151,8 @@ Remote monitoring is a HWiNFO feature; its official documentation is the "Remote
 3. Choose "Install" when prompted by Stream Deck
 
 4. Locate the actions under the "HWiNFO" category in the action list
+
+    ![alt text](images/streamdeckactionlist.png "Stream Deck Action List")
 
 5. Drag one of the actions from the list to a tile in the canvas area
 
@@ -169,7 +173,7 @@ Remote monitoring is a HWiNFO feature; its official documentation is the "Remote
 
 ## Building from source
 
-Requires Go and a Windows C toolchain for the HWiNFO shared-memory bridge.
+Requires Go and a Windows C toolchain for the HWiNFO shared-memory bridge (mingw-w64 when building on Linux/WSL). Every build fetches the shared code from [streamdeck-core](https://github.com/moeilijk/streamdeck-core).
 
 ```sh
 make plugin   # builds hwinfo.exe and hwinfo-bridge.exe into the .sdPlugin folder
