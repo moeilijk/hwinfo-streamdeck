@@ -53,13 +53,21 @@ debug: core-assets
 core-assets:
 	bash scripts/core-assets.sh
 
+# The checks run on the newest Node LTS (scripts/use-current-node.sh puts it on
+# PATH) and stop when Go, Node or DeckBridge is behind. CI has no emulator and
+# sets DECKBRIDGE_OPTIONAL=1: it keeps the Node of its own setup.
 verify: core-assets
+	@if [ "$(DECKBRIDGE_OPTIONAL)" = "1" ]; then $(MAKE) verify-checks; \
+	else bash -c '. scripts/use-current-node.sh && exec $(MAKE) verify-checks'; fi
+
+verify-checks:
 	@unformatted="$$("$$($(GOCMD) env GOROOT)/bin/gofmt" -l $$(git ls-files '*.go'))"; \
 	if [ -n "$$unformatted" ]; then echo "gofmt needed:"; echo "$$unformatted"; exit 1; fi
 	$(GOTARGETENV) $(CGOWINENV) $(GOCMD) build ./...
 	$(GOTARGETENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo.exe ./cmd/hwinfo_streamdeck_plugin
 	$(GOTARGETENV) $(CGOWINENV) $(GOBUILD) -o $(SDPLUGINDIR)/hwinfo-bridge.exe ./cmd/hwinfo-bridge
 	$(GOCMD) test $$($(GOCMD) list ./... 2>/dev/null | grep -v 'cmd/hwinfo_streamdeck_plugin\|cmd/hwinfo_debugger')
+	[ "$(DECKBRIDGE_OPTIONAL)" = "1" ] || bash scripts/require-current-tools.sh
 	bash scripts/verify-settings-pi.sh
 	bash scripts/test-core-assets.sh
 	python3 scripts/test-manifest-action-names.py
