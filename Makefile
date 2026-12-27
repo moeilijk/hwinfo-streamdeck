@@ -73,6 +73,7 @@ verify-checks:
 	python3 scripts/test-manifest-action-names.py
 	bash scripts/test-av-check-files.sh
 	bash scripts/test-verify-windows-package.sh
+	bash scripts/test-build-release-binaries.sh
 	node scripts/test-av-online-check.js
 	bash scripts/test-deckbridge-lock.sh
 	bash scripts/test-retry-on-vsock.sh

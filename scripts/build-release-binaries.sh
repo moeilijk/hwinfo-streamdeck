@@ -39,7 +39,8 @@ if [[ ! -f "$builder_dir/Dockerfile" ]]; then
   exit 2
 fi
 flags="$(make -s -C "$src" --eval='print-flags: ; @echo $(GOBUILDFLAGS)' print-flags)"
-image="hwinfo-release-builder:$(sha256sum "$builder_dir/Dockerfile" | cut -c1-12)"
+image_name="hwinfo-release-builder"
+image="$image_name:$(sha256sum "$builder_dir/Dockerfile" | cut -c1-12)"
 
 if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
   echo "builder: building image $image"
@@ -61,3 +62,22 @@ echo "builder: $image, flags: $flags"
 for bin in hwinfo.exe hwinfo-bridge.exe; do
   echo "  $bin $(sha256sum "$out/$bin" | cut -d" " -f1)"
 done
+
+# Every Dockerfile gets its own builder image, and each is over a gigabyte.
+# After a build only the image of that build and the one of this repository's
+# Dockerfile stay; an older release builds its image again when it is rebuilt.
+keep=("${image#*:}")
+if [[ -f "$root_dir/scripts/release-builder/Dockerfile" ]]; then
+  keep+=("$(sha256sum "$root_dir/scripts/release-builder/Dockerfile" | cut -c1-12)")
+fi
+while read -r tag; do
+  [[ -n "$tag" && "$tag" != "<none>" ]] || continue
+  for kept in "${keep[@]}"; do
+    [[ "$tag" == "$kept" ]] && continue 2
+  done
+  if "$engine" rmi "$image_name:$tag" >/dev/null 2>&1; then
+    echo "builder: removed the old image $image_name:$tag"
+  else
+    echo "builder: could not remove the old image $image_name:$tag" >&2
+  fi
+done < <("$engine" images --format '{{.Tag}}' "$image_name" 2>/dev/null || true)
